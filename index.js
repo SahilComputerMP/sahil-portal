@@ -1,10 +1,822 @@
+require("dotenv").config();
+
 const express = require("express");
+const session = require("express-session");
+const multer = require("multer");
+const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
+
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 6
+  },
+  fileFilter: (req, file, cb) => {
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf"
+    ];
+
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("केवल JPG, PNG, WEBP और PDF फाइल स्वीकार हैं।"));
+    }
+  }
+});
+
 const app = express();
+app.use(express.static("public"));
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
+
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { autoRefreshToken: false, persistSession: false } }
+);
 
 app.set("view engine", "ejs");
+app.use(express.urlencoded({ extended: true }));
+
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production"
+  }
+}));
+
+function getUserClient(req) {
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${req.session.user.accessToken}`
+        }
+      }
+    }
+  );
+}
 
 app.get("/", (req, res) => {
   res.render("index");
+});
+
+app.get("/retailer/register", (req, res) => {
+  res.render("retailer-register", { error: null, success: null });
+});
+
+app.post("/retailer/register", async (req, res) => {
+  const { full_name, mobile, shop_name, address, email, password } = req.body;
+
+  if (!/^[0-9]{10}$/.test(mobile) || !password || password.length < 8) {
+    return res.status(400).render("retailer-register", {
+      error: "सही 10 अंकों का मोबाइल नंबर और कम से कम 8 अक्षर का Password डालें।",
+      success: null
+    });
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name, mobile, shop_name, address }
+      }
+    });
+
+    if (error) {
+      return res.status(400).render("retailer-register", {
+        error: error.message,
+        success: null
+      });
+    }
+
+    res.render("retailer-register", {
+      error: null,
+      success: data.session
+        ? "Registration सफल!"
+        : "Registration सफल! Email confirmation पूरा करने के बाद Login करें।"
+    });
+  } catch (err) {
+    res.status(500).render("retailer-register", {
+      error: "अभी Registration नहीं हो पाया। दोबारा कोशिश करें।",
+      success: null
+    });
+  }
+});
+
+// Retailer Login
+app.get("/retailer/login", (req, res) => {
+  if (req.session.user && req.session.user.role === "retailer") {
+    return res.redirect("/retailer/dashboard");
+  }
+  res.render("retailer-login", { error: null });
+});
+
+app.post("/retailer/login", async (req, res) => {
+  const login = (req.body.login || "").trim();
+  const password = req.body.password || "";
+
+  try {
+    let email = login;
+
+    if (!login.includes("@")) {
+      const mobile = login.replace(/\D/g, "");
+
+      if (!/^[0-9]{10}$/.test(mobile)) {
+        return res.status(400).render("retailer-login", {
+          error: "सही 10 अंकों का मोबाइल नंबर डालें।"
+        });
+      }
+
+      const { data: found, error: lookupError } = await supabaseAdmin
+        .from("profiles")
+        .select("id,mobile,status")
+        .eq("mobile", mobile)
+        .maybeSingle();
+
+      if (lookupError || !found) {
+        return res.status(401).render("retailer-login", {
+          error: "इस मोबाइल नंबर से Retailer अकाउंट नहीं मिला।"
+        });
+      }
+
+      if (found.status === "rejected") {
+        return res.status(403).render("retailer-login", {
+          error: "आपका आवेदन Reject है। Admin से संपर्क करें।"
+        });
+      }
+
+      const { data: userData, error: userError } =
+        await supabaseAdmin.auth.admin.getUserById(found.id);
+
+      if (userError || !userData.user || !userData.user.email) {
+        return res.status(401).render("retailer-login", {
+          error: "अकाउंट की Email नहीं मिल पाई।"
+        });
+      }
+
+      email = userData.user.email;
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error || !data.session) {
+      return res.status(401).render("retailer-login", {
+        error: "Password गलत है या Email की पुष्टि बाकी है।"
+      });
+    }
+
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("id,status")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    console.log("PROFILE CHECK:", profileError, profile);
+    if (profileError || !profile || false) {
+      return res.status(403).render("retailer-login", {
+        error: "यह Retailer अकाउंट नहीं है।"
+      });
+    }
+
+    if (profile.status === "rejected") {
+      return res.status(403).render("retailer-login", {
+        error: "आपका आवेदन Reject है। Admin से संपर्क करें।"
+      });
+    }
+
+    req.session.user = {
+      id: data.user.id,
+      email: data.user.email,
+      accessToken: data.session.access_token,
+      role: "retailer"
+    };
+
+    res.redirect("/retailer/dashboard");
+  } catch (err) {
+    console.error("Retailer login error:", err.message);
+    res.status(500).render("retailer-login", {
+      error: "Login में समस्या आई। Termux का error जाँचें।"
+    });
+  }
+});
+
+
+// Retailer Add Money Request
+app.post("/retailer/wallet/request", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "retailer") {
+    return res.redirect("/retailer/login");
+  }
+
+  const amount = Number(req.body.amount);
+  const payment_method = String(req.body.payment_method || "").trim();
+  const reference = String(req.body.reference || "").trim();
+
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100000) {
+    return res.redirect("/retailer/dashboard?wallet=invalid");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+    const { error } = await userClient
+      .from("wallet_transactions")
+      .insert({
+        retailer_id: req.session.user.id,
+        amount,
+        type: "add_money",
+        status: "pending",
+        payment_method,
+        reference
+      });
+
+    if (error) {
+      console.error("WALLET REQUEST ERROR:", error);
+      return res.redirect("/retailer/dashboard?wallet=error");
+    }
+
+    return res.redirect("/retailer/dashboard?wallet=success");
+  } catch (err) {
+    console.error("WALLET REQUEST ERROR:", err);
+    return res.redirect("/retailer/dashboard?wallet=error");
+  }
+});
+
+// Retailer Service Order with Customer Documents
+app.post(
+  "/retailer/services/:id/order",
+  (req, res, next) => {
+    upload.array("documents", 6)(req, res, (err) => {
+      if (err) {
+        console.error("DOCUMENT UPLOAD ERROR:", err.message);
+        return res.redirect("/retailer/dashboard?order=upload-error");
+      }
+      next();
+    });
+  },
+  async (req, res) => {
+    if (!req.session.user || req.session.user.role !== "retailer") {
+      return res.redirect("/retailer/login");
+    }
+
+    const customerName = (req.body.customer_name || "").trim();
+    const customerMobile = (req.body.customer_mobile || "").trim();
+    const customerDetails = (req.body.customer_details || "").trim();
+    const files = req.files || [];
+
+    if (!customerName || !/^[0-9]{10}$/.test(customerMobile) || files.length === 0) {
+      return res.redirect("/retailer/dashboard?order=details-error");
+    }
+
+    const uploadedPaths = [];
+
+    try {
+      const retailerId = req.session.user.id;
+      const documents = [];
+
+      for (const file of files) {
+        const extension = {
+          "image/jpeg": ".jpg",
+          "image/png": ".png",
+          "image/webp": ".webp",
+          "application/pdf": ".pdf"
+        }[file.mimetype];
+
+        if (!extension) {
+          throw new Error("Unsupported document type");
+        }
+
+        const path = `${retailerId}/${crypto.randomUUID()}${extension}`;
+
+        const { error: storageError } = await supabaseAdmin.storage
+          .from("service-documents")
+          .upload(path, file.buffer, {
+            contentType: file.mimetype,
+            upsert: false
+          });
+
+        if (storageError) throw storageError;
+
+        uploadedPaths.push(path);
+        documents.push({
+          path,
+          name: file.originalname,
+          type: file.mimetype
+        });
+      }
+
+      const userClient = getUserClient(req);
+
+      const { error } = await userClient.rpc("place_service_order", {
+        p_service_id: req.params.id,
+        p_customer_name: customerName,
+        p_customer_mobile: customerMobile,
+        p_customer_details: customerDetails,
+        p_documents: documents
+      });
+
+      if (error) {
+        console.error("SERVICE ORDER ERROR:", error);
+        await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
+        return res.redirect("/retailer/dashboard?order=error");
+      }
+
+      return res.redirect("/retailer/dashboard?order=success");
+    } catch (err) {
+      console.error("SERVICE ORDER ERROR:", err);
+      if (uploadedPaths.length) {
+        await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
+      }
+      return res.redirect("/retailer/dashboard?order=error");
+    }
+  }
+);
+
+// Retailer Dashboard
+app.get("/retailer/dashboard", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "retailer") {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { data: retailer, error } = await userClient
+      .from("profiles")
+      .select("full_name,mobile,shop_name,address,status,retailer_id,wallet_balance,email")
+      .eq("id", req.session.user.id)
+      .single();
+
+    if (error || !retailer) {
+      return res.status(500).send("आपकी जानकारी लोड नहीं हो पाई।");
+    }
+
+    const { data: transactions, error: txError } = await userClient
+      .from("wallet_transactions")
+      .select("id,amount,payment_method,reference,status,created_at")
+      .eq("retailer_id", req.session.user.id)
+      .order("created_at", { ascending: false });
+
+    if (txError) {
+      console.error("WALLET HISTORY ERROR:", txError);
+    }
+
+    const { data: services, error: servicesError } = await userClient
+      .from("services")
+      .select("id,name,description,price")
+      .eq("is_active", true)
+      .order("name");
+
+    if (servicesError) {
+      console.error("SERVICES LOAD ERROR:", servicesError);
+    }
+
+    const { data: orders, error: ordersError } = await userClient
+      .from("service_orders")
+      .select("id,service_name,amount,status,admin_note,created_at")
+      .eq("retailer_id", req.session.user.id)
+      .order("created_at", { ascending: false });
+
+    if (ordersError) {
+      console.error("SERVICE ORDERS LOAD ERROR:", ordersError);
+    }
+
+    res.render("retailer-dashboard", {
+      retailer,
+      transactions: transactions || [],
+      services: services || [],
+      orders: orders || [],
+      walletMessage: req.query.wallet || "",
+      orderMessage: req.query.order || ""
+    });
+  } catch (err) {
+    res.status(500).send("Dashboard खोलने में समस्या हुई।");
+  }
+});
+
+app.post("/retailer/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.redirect("/retailer/login");
+  });
+});
+
+// Admin Login
+app.get("/admin/login", (req, res) => {
+  if (req.session.user && req.session.user.role === "admin") {
+    return res.redirect("/admin");
+  }
+  res.render("admin-login", { error: null });
+});
+
+app.post("/admin/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error || !data.session) {
+      return res.status(401).render("admin-login", {
+        error: "Email या Password गलत है।"
+      });
+    }
+
+    const userClient = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_ANON_KEY,
+      {
+        global: {
+          headers: {
+            Authorization: `Bearer ${data.session.access_token}`
+          }
+        }
+      }
+    );
+
+    const { data: profile, error: profileError } = await userClient
+      .from("profiles")
+      .select("role,status")
+      .eq("id", data.user.id)
+      .single();
+
+    if (profileError || !profile || profile.role !== "admin" || profile.status !== "approved") {
+      return res.status(403).render("admin-login", {
+        error: "इस अकाउंट को Admin की अनुमति नहीं है।"
+      });
+    }
+
+    req.session.user = {
+      id: data.user.id,
+      email: data.user.email,
+      accessToken: data.session.access_token,
+      role: "admin"
+    };
+
+    res.redirect("/admin");
+  } catch (err) {
+    res.status(500).render("admin-login", {
+      error: "अभी Login नहीं हो पाया। दोबारा कोशिश करें।"
+    });
+  }
+});
+
+// Secure Service Order Document Access
+app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
+  if (!req.session.user ||
+      !["admin", "retailer"].includes(req.session.user.role)) {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from("service_orders")
+      .select("retailer_id,document_paths")
+      .eq("id", req.params.orderId)
+      .single();
+
+    if (error || !order) {
+      return res.status(404).send("Order नहीं मिला।");
+    }
+
+    if (
+      req.session.user.role === "retailer" &&
+      order.retailer_id !== req.session.user.id
+    ) {
+      return res.status(403).send("आपको इस दस्तावेज़ की अनुमति नहीं है।");
+    }
+
+    const index = Number(req.params.index);
+    const documents = Array.isArray(order.document_paths)
+      ? order.document_paths
+      : [];
+
+    if (!Number.isInteger(index) || index < 0 || index >= documents.length) {
+      return res.status(404).send("दस्तावेज़ नहीं मिला।");
+    }
+
+    const document = documents[index];
+
+    if (!document || typeof document.path !== "string") {
+      return res.status(404).send("दस्तावेज़ का रिकॉर्ड गलत है।");
+    }
+
+    const { data, error: signedError } = await supabaseAdmin.storage
+      .from("service-documents")
+      .createSignedUrl(document.path, 60);
+
+    if (signedError || !data) {
+      throw signedError || new Error("Signed URL नहीं बन पाया।");
+    }
+
+    return res.redirect(data.signedUrl);
+  } catch (err) {
+    console.error("DOCUMENT ACCESS ERROR:", err);
+    return res.status(500).send("दस्तावेज़ अभी नहीं खुल पाया।");
+  }
+});
+
+// Admin Dashboard
+app.get("/admin", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { data: retailers, error } = await userClient
+      .from("profiles")
+      .select("id,full_name,mobile,shop_name,address,role,status,created_at")
+      .eq("role", "retailer")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const { data: walletRequests, error: walletError } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("id,retailer_id,amount,payment_method,reference,status,created_at")
+      .eq("type", "add_money")
+      .order("created_at", { ascending: false });
+
+    if (walletError) throw walletError;
+
+    const retailerIds = [...new Set((walletRequests || []).map(tx => tx.retailer_id))];
+    let walletProfiles = [];
+
+    if (retailerIds.length > 0) {
+      const { data, error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .select("id,full_name,mobile,shop_name,retailer_id")
+        .in("id", retailerIds);
+
+      if (profileError) throw profileError;
+      walletProfiles = data || [];
+    }
+
+    const profileMap = Object.fromEntries(
+      walletProfiles.map(profile => [profile.id, profile])
+    );
+
+    const requestsWithRetailers = (walletRequests || []).map(tx => ({
+      ...tx,
+      retailer: profileMap[tx.retailer_id] || null
+    }));
+
+    const { data: services, error: servicesError } = await supabaseAdmin
+      .from("services")
+      .select("id,name,description,price,is_active,created_at")
+      .order("created_at", { ascending: false });
+
+    if (servicesError) throw servicesError;
+
+    const { data: serviceOrders, error: ordersError } = await supabaseAdmin
+      .from("service_orders")
+      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths")
+      .order("created_at", { ascending: false });
+
+    if (ordersError) throw ordersError;
+
+    const orderRetailerIds = [...new Set((serviceOrders || []).map(order => order.retailer_id))];
+    let orderProfiles = [];
+
+    if (orderRetailerIds.length > 0) {
+      const { data, error: orderProfilesError } = await supabaseAdmin
+        .from("profiles")
+        .select("id,full_name,mobile,shop_name,retailer_id")
+        .in("id", orderRetailerIds);
+
+      if (orderProfilesError) throw orderProfilesError;
+      orderProfiles = data || [];
+    }
+
+    const orderProfileMap = Object.fromEntries(
+      orderProfiles.map(profile => [profile.id, profile])
+    );
+
+    const ordersWithRetailers = (serviceOrders || []).map(order => ({
+      ...order,
+      retailer: orderProfileMap[order.retailer_id] || null
+    }));
+
+    res.render("admin-dashboard", {
+      email: req.session.user.email,
+      retailers: retailers || [],
+      walletRequests: requestsWithRetailers,
+      services: services || [],
+      serviceOrders: ordersWithRetailers,
+      message: req.query.updated || null
+    });
+  } catch (err) {
+    console.error("ADMIN DASHBOARD ERROR:", err);
+    res.status(500).send("Admin Dashboard जानकारी लोड नहीं हो पाई।");
+  }
+});
+
+// Approve / Reject Retailer
+app.post("/admin/retailers/:id/status", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const { status } = req.body;
+
+  if (!["approved", "rejected"].includes(status)) {
+    return res.status(400).send("गलत Status");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { error } = await userClient
+      .from("profiles")
+      .update({ status })
+      .eq("id", req.params.id)
+      .eq("role", "retailer");
+
+    if (error) throw error;
+
+    res.redirect("/admin?updated=" + status);
+  } catch (err) {
+    res.status(500).send("Status अपडेट नहीं हुआ।");
+  }
+});
+
+// Admin Wallet Request Approval / Rejection
+app.post("/admin/wallet/:id/process", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const { status } = req.body;
+
+  if (!["approved", "rejected"].includes(status)) {
+    return res.status(400).send("गलत Wallet Status");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { data, error } = await userClient.rpc(
+      "admin_process_wallet_transaction",
+      {
+        p_transaction_id: req.params.id,
+        p_status: status
+      }
+    );
+
+    if (error) throw error;
+
+    return res.redirect("/admin?wallet=" + status);
+  } catch (err) {
+    console.error("WALLET PROCESS ERROR:", err);
+    return res.status(400).send("Wallet Request अपडेट नहीं हुई।");
+  }
+});
+
+// Admin: Add New Service
+app.post("/admin/services", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const price = Number(req.body.price);
+
+  if (!name || !Number.isFinite(price) || price <= 0 || price > 1000000) {
+    return res.redirect("/admin?service=invalid");
+  }
+
+  try {
+    const { error } = await supabaseAdmin.from("services").insert({
+      name, description, price, is_active: true
+    });
+
+    if (error) throw error;
+    return res.redirect("/admin?service=added");
+  } catch (err) {
+    console.error("ADD SERVICE ERROR:", err);
+    return res.status(400).send("Service नहीं जुड़ पाई।");
+  }
+});
+
+// Admin: Update Service
+app.post("/admin/services/:id/update", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const price = Number(req.body.price);
+
+  if (!name || !Number.isFinite(price) || price <= 0 || price > 1000000) {
+    return res.redirect("/admin?service=invalid");
+  }
+
+  try {
+    const { error } = await supabaseAdmin.from("services")
+      .update({ name, description, price })
+      .eq("id", req.params.id);
+
+    if (error) throw error;
+    return res.redirect("/admin?service=updated");
+  } catch (err) {
+    console.error("UPDATE SERVICE ERROR:", err);
+    return res.status(400).send("Service अपडेट नहीं हुई।");
+  }
+});
+
+// Admin: Activate / Deactivate Service
+app.post("/admin/services/:id/toggle", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const is_active = req.body.is_active === "true";
+
+  try {
+    const { error } = await supabaseAdmin.from("services")
+      .update({ is_active })
+      .eq("id", req.params.id);
+
+    if (error) throw error;
+    return res.redirect("/admin?service=status");
+  } catch (err) {
+    console.error("SERVICE STATUS ERROR:", err);
+    return res.status(400).send("Service Status अपडेट नहीं हुआ।");
+  }
+});
+
+// Admin: Complete or Reject Service Order with Wallet Refund
+app.post("/admin/service-orders/:id/status", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  const status = String(req.body.status || "");
+  const admin_note = String(req.body.admin_note || "").trim();
+
+  if (!["completed", "rejected"].includes(status)) {
+    return res.status(400).send("गलत Order Status");
+  }
+
+  try {
+    if (status === "rejected") {
+      const userClient = getUserClient(req);
+
+      const { error } = await userClient.rpc(
+        "admin_reject_service_order",
+        {
+          p_order_id: req.params.id,
+          p_admin_note: admin_note
+        }
+      );
+
+      if (error) throw error;
+    } else {
+      const { data, error } = await supabaseAdmin
+        .from("service_orders")
+        .update({ status: "completed", admin_note })
+        .eq("id", req.params.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("Order पहले ही Process हो चुका है।");
+    }
+
+    return res.redirect("/admin?order=updated");
+  } catch (err) {
+    console.error("UPDATE SERVICE ORDER ERROR:", err);
+    return res.status(400).send("Order अपडेट नहीं हुआ: " + err.message);
+  }
+});
+
+app.post("/admin/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.redirect("/admin/login");
+  });
 });
 
 const PORT = process.env.PORT || 3000;

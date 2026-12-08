@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard - Sahil Computer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+      <span class="navbar-brand">SAHIL COMPUTER ADMIN</span>
+      <form method="POST" action="/admin/logout">
+        <button class="btn btn-light btn-sm">Logout</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="container mt-4 mb-5">
+    <h3>Admin Dashboard</h3>
+    <p>स्वागत है, <%= email %></p>
+
+    <% if (message === "approved") { %>
+      <div class="alert alert-success">Retailer Approve हो गया!</div>
+    <% } else if (message === "rejected") { %>
+      <div class="alert alert-warning">Retailer Reject हो गया!</div>
+    <% } %>
+
+    <h4 class="mt-4">Retailer Applications</h4>
+
+    <% if (retailers.length === 0) { %>
+      <div class="alert alert-info">अभी कोई Retailer आवेदन नहीं है।</div>
+    <% } %>
+
+    <% retailers.forEach(function(r) { %>
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h5><%= r.shop_name || "दुकान का नाम नहीं" %></h5>
+          <p class="mb-1"><b>नाम:</b> <%= r.full_name || "-" %></p>
+          <p class="mb-1"><b>मोबाइल:</b> <%= r.mobile || "-" %></p>
+          <p class="mb-1"><b>पता:</b> <%= r.address || "-" %></p>
+          <p><b>Status:</b>
+            <% if (r.status === "approved") { %>
+              <span class="badge bg-success">Approved</span>
+            <% } else if (r.status === "rejected") { %>
+              <span class="badge bg-danger">Rejected</span>
+            <% } else { %>
+              <span class="badge bg-warning text-dark">Pending</span>
+            <% } %>
+          </p>
+
+          <% if (r.status !== "approved") { %>
+            <form method="POST" action="/admin/retailers/<%= r.id %>/status" class="d-inline">
+              <input type="hidden" name="status" value="approved">
+              <button class="btn btn-success btn-sm">Approve</button>
+            </form>
+          <% } %>
+
+          <% if (r.status !== "rejected") { %>
+            <form method="POST" action="/admin/retailers/<%= r.id %>/status" class="d-inline">
+              <input type="hidden" name="status" value="rejected">
+              <button class="btn btn-danger btn-sm">Reject</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+
+  <div class="container mb-5">
+    <% 
+      const allWalletRequests = walletRequests || [];
+      const pendingCount = allWalletRequests.filter(tx => tx.status === "pending").length;
+      const approvedCount = allWalletRequests.filter(tx => tx.status === "approved").length;
+      const rejectedCount = allWalletRequests.filter(tx => tx.status === "rejected").length;
+      const approvedTotal = allWalletRequests
+        .filter(tx => tx.status === "approved")
+        .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+    %>
+
+    <div class="row g-3 mt-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-warning">
+          <div class="card-body">
+            <h6>Pending Requests</h6>
+            <h3><%= pendingCount %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-success">
+          <div class="card-body">
+            <h6>Approved Requests</h6>
+            <h3><%= approvedCount %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-danger">
+          <div class="card-body">
+            <h6>Rejected Requests</h6>
+            <h3><%= rejectedCount %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-primary">
+          <div class="card-body">
+            <h6>Approved Amount</h6>
+            <h3>₹<%= approvedTotal.toFixed(2) %></h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mt-5 mb-3">Wallet Add Money Requests</h4>
+
+    <% if (!walletRequests || walletRequests.length === 0) { %>
+      <div class="alert alert-info">अभी कोई Wallet Request नहीं है।</div>
+    <% } %>
+
+    <% (walletRequests || []).forEach(function(tx) { %>
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h5><%= tx.retailer ? (tx.retailer.shop_name || "दुकान का नाम नहीं") : "Retailer" %></h5>
+          <p><b>नाम:</b> <%= tx.retailer ? tx.retailer.full_name : "-" %></p>
+          <p><b>मोबाइल:</b> <%= tx.retailer ? tx.retailer.mobile : "-" %></p>
+          <p><b>Retailer ID:</b> <%= tx.retailer ? (tx.retailer.retailer_id || "-") : "-" %></p>
+          <p><b>रकम:</b> ₹<%= Number(tx.amount).toFixed(2) %></p>
+          <p><b>Payment Method:</b> <%= tx.payment_method || "-" %></p>
+          <p><b>Transaction ID:</b> <%= tx.reference || "-" %></p>
+          <p><b>Status:</b> <%= tx.status %></p>
+
+          <% if (tx.status === "pending") { %>
+            <form method="POST" action="/admin/wallet/<%= tx.id %>/process" class="d-inline">
+              <input type="hidden" name="status" value="approved">
+              <button class="btn btn-success btn-sm">Approve</button>
+            </form>
+            <form method="POST" action="/admin/wallet/<%= tx.id %>/process" class="d-inline">
+              <input type="hidden" name="status" value="rejected">
+              <button class="btn btn-danger btn-sm">Reject</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+
+
+  <div class="container mb-5">
+    <hr class="my-4">
+    <h4 class="mb-3">Service Management</h4>
+
+    <% if (typeof serviceMessage !== "undefined") { %>
+      <div class="alert alert-info"><%= serviceMessage %></div>
+    <% } %>
+
+    <% if (typeof serviceOrders !== "undefined" && serviceOrders.length > 0) { %>
+    <% } %>
+
+    <% if (typeof services === "undefined") { services = []; } %>
+
+    <% if (services.length === 0) { %>
+      <div class="alert alert-info">अभी कोई Service नहीं जोड़ी गई है।</div>
+    <% } %>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5>नई Service जोड़ें</h5>
+        <form method="POST" action="/admin/services">
+          <div class="mb-3">
+            <label class="form-label">Service का नाम</label>
+            <input type="text" name="name" class="form-control" required placeholder="जैसे PAN Card">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">जानकारी</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Service की जानकारी"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Retailer Price (₹)</label>
+            <input type="number" name="price" class="form-control" min="0.01" step="0.01" required placeholder="जैसे 50">
+          </div>
+          <button class="btn btn-primary">Add Service</button>
+        </form>
+      </div>
+    </div>
+
+    <h5 class="mb-3">सभी Services</h5>
+    <% services.forEach(function(service) { %>
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0"><%= service.name %></h5>
+            <% if (service.is_active) { %>
+              <span class="badge bg-success">Active</span>
+            <% } else { %>
+              <span class="badge bg-danger">Inactive</span>
+            <% } %>
+          </div>
+
+          <form method="POST" action="/admin/services/<%= service.id %>/update">
+            <div class="mb-2">
+              <label class="form-label">Service Name</label>
+              <input type="text" name="name" class="form-control" value="<%= service.name %>" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="form-control" rows="2"><%= service.description || "" %></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Price (₹)</label>
+              <input type="number" name="price" class="form-control" min="0.01" step="0.01" value="<%= service.price %>" required>
+            </div>
+            <button class="btn btn-primary btn-sm">Update Service</button>
+          </form>
+
+          <form method="POST" action="/admin/services/<%= service.id %>/toggle" class="mt-2">
+            <input type="hidden" name="is_active" value="<%= service.is_active ? 'false' : 'true' %>">
+            <% if (service.is_active) { %>
+              <button class="btn btn-outline-danger btn-sm">Service बंद करें</button>
+            <% } else { %>
+              <button class="btn btn-outline-success btn-sm">Service चालू करें</button>
+            <% } %>
+          </form>
+        </div>
+      </div>
+    <% }); %>
+
+    <hr class="my-4">
+    <h4 class="mb-3">Retailer Service Orders</h4>
+
+    <% if (!serviceOrders || serviceOrders.length === 0) { %>
+      <div class="alert alert-info">अभी कोई Service Order नहीं आया है।</div>
+    <% } %>
+
+    <% (serviceOrders || []).forEach(function(order) { %>
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h5><%= order.service_name %></h5>
+          <p class="mb-1"><b>दुकान:</b> <%= order.retailer ? (order.retailer.shop_name || "-") : "-" %></p>
+          <p class="mb-1"><b>Retailer:</b> <%= order.retailer ? (order.retailer.full_name || "-") : "-" %></p>
+          <p class="mb-1"><b>मोबाइल:</b> <%= order.retailer ? (order.retailer.mobile || "-") : "-" %></p>
+          <p class="mb-1"><b>Retailer ID:</b> <%= order.retailer ? (order.retailer.retailer_id || "-") : "-" %></p>
+          <p class="mb-1"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
+          <p class="mb-1"><b>Order ID:</b> <%= order.id %></p>
+          <hr>
+          <h6>Customer Details</h6>
+          <p><b>ग्राहक का नाम:</b> <%= order.customer_name || "-" %></p>
+          <p><b>ग्राहक मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
+          <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
+
+          <h6>Uploaded Documents</h6>
+          <% if (Array.isArray(order.document_paths) && order.document_paths.length > 0) { %>
+            <% order.document_paths.forEach(function(doc, index) { %>
+              <div class="mb-2">
+                <a class="btn btn-outline-primary btn-sm"
+                   href="/service-orders/<%= order.id %>/documents/<%= index %>"
+                   target="_blank">
+                  <i class="bi bi-download"></i>
+                  Download <%= doc.name || ("Document " + (index + 1)) %>
+                </a>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <p class="text-danger">कोई Document Upload नहीं किया गया।</p>
+          <% } %>
+          <hr>
+          <p class="mb-1"><b>तारीख:</b> <%= new Date(order.created_at).toLocaleString("en-IN") %></p>
+          <p><b>Status:</b>
+            <% if (order.status === "completed") { %>
+              <span class="badge bg-success">Completed</span>
+            <% } else if (order.status === "rejected") { %>
+              <span class="badge bg-danger">Rejected</span>
+            <% } else { %>
+              <span class="badge bg-warning text-dark">Pending</span>
+            <% } %>
+          </p>
+          <% if (order.admin_note) { %>
+            <p><b>Admin Note:</b> <%= order.admin_note %></p>
+          <% } %>
+
+          <% if (order.status === "pending") { %>
+            <form method="POST" action="/admin/service-orders/<%= order.id %>/status">
+              <div class="mb-2">
+                <label class="form-label">Admin Note</label>
+                <textarea name="admin_note" class="form-control" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"></textarea>
+              </div>
+              <button class="btn btn-success btn-sm" name="status" value="completed">काम पूरा करें (Completed)</button>
+              <button class="btn btn-danger btn-sm mt-2"
+                      name="status" value="rejected"
+                      onclick="return confirm('क्या आप यह Order Reject करके Retailer के पैसे वापस करना चाहते हैं?')">
+                Order Reject करें (Wallet Refund)
+              </button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+
+</body>
+</html>
