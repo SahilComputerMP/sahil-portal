@@ -472,7 +472,7 @@ app.get("/retailer/dashboard", async (req, res) => {
 
     const { data: orders, error: ordersError } = await userClient
       .from("service_orders")
-      .select("id,service_name,amount,status,admin_note,created_at")
+      .select("id,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
       .eq("retailer_id", req.session.user.id)
       .order("created_at", { ascending: false });
 
@@ -616,6 +616,151 @@ app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
   }
 });
 
+
+// Admin: Save Multiple Service Order Results
+app.post("/admin/service-orders/:id/result", upload.array("result_files", 6), async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") return res.redirect("/admin/login");
+
+  const uploadedPaths = [];
+
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from("service_orders")
+      .select("id,retailer_id,result_files,result_file_path,result_file_name")
+      .eq("id", req.params.id)
+      .single();
+
+    if (error || !order) throw error || new Error("Order नहीं मिला।");
+
+    const resultText = String(req.body.result_text || "").trim();
+    const files = Array.isArray(order.result_files) ? [...order.result_files] : [];
+
+    if (order.result_file_path && !files.some(f => f.path === order.result_file_path)) {
+      files.push({
+        path: order.result_file_path,
+        name: order.result_file_name || "पुरानी Result File"
+      });
+    }
+
+    for (const file of (req.files || [])) {
+      const extension = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+        "application/pdf": ".pdf"
+      }[file.mimetype];
+
+      if (!extension) throw new Error("गलत फाइल प्रकार।");
+
+      const path = `${order.retailer_id}/results/${crypto.randomUUID()}${extension}`;
+
+      const { error: storageError } = await supabaseAdmin.storage
+        .from("service-documents")
+        .upload(path, file.buffer, { contentType: file.mimetype, upsert: false });
+
+      if (storageError) throw storageError;
+
+      uploadedPaths.push(path);
+      files.push({ path, name: file.originalname });
+    }
+
+    if (files.length > 6) throw new Error("एक Order में अधिकतम 6 Result Files रख सकते हैं।");
+
+    const { error: updateError } = await supabaseAdmin
+      .from("service_orders")
+      .update({
+        service_result_text: resultText,
+        result_files: files
+      })
+      .eq("id", req.params.id);
+
+    if (updateError) throw updateError;
+
+    return res.redirect("/admin?order=result-saved");
+  } catch (err) {
+    if (uploadedPaths.length) {
+      await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
+    }
+    console.error("SERVICE RESULT SAVE ERROR:", err);
+    return res.status(400).send("Result सेव नहीं हुआ: " + err.message);
+  }
+});
+
+// Secure Multiple Result File Access
+app.get("/service-orders/:orderId/result/:fileIndex", async (req, res) => {
+  if (!req.session.user || !["admin", "retailer"].includes(req.session.user.role)) {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from("service_orders")
+      .select("retailer_id,result_files,result_file_path,result_file_name")
+      .eq("id", req.params.orderId)
+      .single();
+
+    if (error || !order) return res.status(404).send("Order नहीं मिला।");
+
+    if (req.session.user.role === "retailer" && order.retailer_id !== req.session.user.id) {
+      return res.status(403).send("आपको इस Result की अनुमति नहीं है।");
+    }
+
+    let files = Array.isArray(order.result_files) ? order.result_files : [];
+    if (!files.length && order.result_file_path) {
+      files = [{ path: order.result_file_path, name: order.result_file_name || "Result File" }];
+    }
+
+    const index = Number(req.params.fileIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= files.length) {
+      return res.status(404).send("Result फाइल उपलब्ध नहीं है।");
+    }
+
+    const { data, error: signedError } = await supabaseAdmin.storage
+      .from("service-documents")
+      .createSignedUrl(files[index].path, 60);
+
+    if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
+
+    return res.redirect(data.signedUrl);
+  } catch (err) {
+    console.error("SERVICE RESULT ACCESS ERROR:", err);
+    return res.status(500).send("Result फाइल अभी नहीं खुल पाई।");
+  }
+});
+
+// Legacy single Result File Access
+app.get("/service-orders/:orderId/result", async (req, res) => {
+  if (!req.session.user || !["admin", "retailer"].includes(req.session.user.role)) {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from("service_orders")
+      .select("retailer_id,result_file_path")
+      .eq("id", req.params.orderId)
+      .single();
+
+    if (error || !order || !order.result_file_path) {
+      return res.status(404).send("Result फाइल उपलब्ध नहीं है।");
+    }
+
+    if (req.session.user.role === "retailer" && order.retailer_id !== req.session.user.id) {
+      return res.status(403).send("आपको इस Result की अनुमति नहीं है।");
+    }
+
+    const { data, error: signedError } = await supabaseAdmin.storage
+      .from("service-documents")
+      .createSignedUrl(order.result_file_path, 60);
+
+    if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
+    return res.redirect(data.signedUrl);
+  } catch (err) {
+    console.error("SERVICE RESULT ACCESS ERROR:", err);
+    return res.status(500).send("Result फाइल अभी नहीं खुल पाई।");
+  }
+});
+
 // Admin Dashboard
 app.get("/admin", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
@@ -672,7 +817,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: serviceOrders, error: ordersError } = await supabaseAdmin
       .from("service_orders")
-      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths")
+      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files")
       .order("created_at", { ascending: false });
 
     if (ordersError) throw ordersError;

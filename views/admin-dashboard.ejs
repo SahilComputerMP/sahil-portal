@@ -68,7 +68,7 @@
   </div>
 
   <div class="container mb-5">
-    <% 
+    <%
       const allWalletRequests = walletRequests || [];
       const pendingCount = allWalletRequests.filter(tx => tx.status === "pending").length;
       const approvedCount = allWalletRequests.filter(tx => tx.status === "approved").length;
@@ -285,6 +285,55 @@
           <% if (order.admin_note) { %>
             <p><b>Admin Note:</b> <%= order.admin_note %></p>
           <% } %>
+
+          <hr>
+          <h6>Retailer के लिए Service Result</h6>
+
+          <% if (order.service_result_text) { %>
+            <div class="alert alert-info">
+              <b>Result Message:</b>
+              <p class="mb-0"><%= order.service_result_text %></p>
+            </div>
+          <% } %>
+
+          <%
+            let resultFiles = Array.isArray(order.result_files) ? order.result_files : [];
+            if (order.result_file_path && !resultFiles.some(f => f.path === order.result_file_path)) {
+              resultFiles.push({ path: order.result_file_path, name: order.result_file_name || "पुरानी Result File" });
+            }
+          %>
+          <% if (resultFiles.length > 0) { %>
+            <p><b>Result Files:</b></p>
+            <% resultFiles.forEach((file, index) => { %>
+              <a class="btn btn-outline-success btn-sm mb-2"
+                 href="/service-orders/<%= order.id %>/result/<%= index %>"
+                 target="_blank">
+                <i class="bi bi-download"></i> <%= file.name || ("Result File " + (index + 1)) %>
+              </a>
+            <% }); %>
+          <% } %>
+
+          <form method="POST"
+                action="/admin/service-orders/<%= order.id %>/result"
+                enctype="multipart/form-data"
+                class="border rounded p-3 mb-3">
+            <div class="mb-2">
+              <label class="form-label">Result Message / Error</label>
+              <textarea name="result_text"
+                        class="form-control"
+                        rows="3"
+                        placeholder="यहाँ काम का Result या Error लिखें"><%= order.service_result_text || "" %></textarea>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">PDF / Screenshot / Photo</label>
+              <input type="file"
+                     name="result_files" multiple
+                     class="form-control"
+                     accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+              <small class="text-muted">PDF, JPG, PNG या WEBP; अधिकतम 10 MB। एक साथ अधिकतम 6 PDF, JPG, PNG या WEBP फाइलें चुन सकते हैं। पुरानी फाइलें सुरक्षित रहेंगी।</small>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Result सेव करें</button>
+          </form>
 
           <% if (order.status === "pending") { %>
             <form method="POST" action="/admin/service-orders/<%= order.id %>/status">

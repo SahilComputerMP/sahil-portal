@@ -126,6 +126,31 @@
                   <span class="badge bg-warning text-dark">Pending</span>
                 <% } %>
               </p>
+              <% if (order.service_result_text) { %>
+                <div class="alert alert-info mt-2">
+                  <b>Admin Result / Message:</b>
+                  <p class="mb-0"><%= order.service_result_text %></p>
+                </div>
+              <% } %>
+
+              <%
+                let resultFiles = Array.isArray(order.result_files) ? order.result_files : [];
+                if (order.result_file_path && !resultFiles.some(f => f.path === order.result_file_path)) {
+                  resultFiles.push({ path: order.result_file_path, name: order.result_file_name || "पुरानी Result File" });
+                }
+              %>
+              <% if (resultFiles.length > 0) { %>
+                <p class="mb-2"><b>Result Files:</b></p>
+                <% resultFiles.forEach((file, index) => { %>
+                  <a class="btn btn-success btn-sm mb-2"
+                     href="/service-orders/<%= order.id %>/result/<%= index %>"
+                     target="_blank">
+                    <i class="bi bi-download"></i>
+                    <%= file.name || ("Result File " + (index + 1)) %>
+                  </a>
+                <% }); %>
+              <% } %>
+
               <% if (order.admin_note) { %>
                 <p><b>Admin Note:</b> <%= order.admin_note %></p>
               <% } %>
