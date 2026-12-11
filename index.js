@@ -29,6 +29,17 @@ const upload = multer({
   }
 });
 
+
+const paymentProofUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (allowed.includes(file.mimetype)) cb(null, true);
+    else cb(new Error("केवल JPG, PNG और WEBP Screenshot स्वीकार हैं।"));
+  }
+});
+
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.static("public"));
@@ -221,42 +232,112 @@ app.post("/retailer/login", async (req, res) => {
 });
 
 
-// Retailer Add Money Request
-app.post("/retailer/wallet/request", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "retailer") {
-    return res.redirect("/retailer/login");
+// Retailer Add Money Request with UTR and Payment Screenshot
+app.post(
+  "/retailer/wallet/request",
+  (req, res, next) => {
+    if (!req.session.user || req.session.user.role !== "retailer") {
+      return res.redirect("/retailer/login");
+    }
+    paymentProofUpload.single("payment_screenshot")(req, res, (err) => {
+      if (err) {
+        console.error("PAYMENT SCREENSHOT ERROR:", err.message);
+        return res.redirect("/retailer/dashboard?wallet=upload-error");
+      }
+      next();
+    });
+  },
+  async (req, res) => {
+    const amount = Number(req.body.amount);
+    const reference = String(req.body.utr || "").trim();
+    const file = req.file;
+
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100000 ||
+        !/^[A-Za-z0-9-]{6,35}$/.test(reference) || !file) {
+      return res.redirect("/retailer/dashboard?wallet=invalid");
+    }
+
+    let uploadedPath = null;
+
+    try {
+      const retailerId = req.session.user.id;
+      const extension = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp"
+      }[file.mimetype];
+
+      if (!extension) {
+        return res.redirect("/retailer/dashboard?wallet=upload-error");
+      }
+
+      uploadedPath = `${retailerId}/payment-proofs/${crypto.randomUUID()}${extension}`;
+
+      const { error: storageError } = await supabaseAdmin.storage
+        .from("service-documents")
+        .upload(uploadedPath, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false
+        });
+
+      if (storageError) throw storageError;
+
+      const userClient = getUserClient(req);
+      const { error } = await userClient
+        .from("wallet_transactions")
+        .insert({
+          retailer_id: retailerId,
+          amount,
+          type: "add_money",
+          status: "pending",
+          payment_method: "Paytm QR",
+          reference,
+          payment_proof_path: uploadedPath
+        });
+
+      if (error) throw error;
+
+      return res.redirect("/retailer/dashboard?wallet=success");
+    } catch (err) {
+      console.error("WALLET REQUEST ERROR:", err);
+      if (uploadedPath) {
+        await supabaseAdmin.storage.from("service-documents").remove([uploadedPath]);
+      }
+      return res.redirect("/retailer/dashboard?wallet=error");
+    }
   }
+);
 
-  const amount = Number(req.body.amount);
-  const payment_method = String(req.body.payment_method || "").trim();
-  const reference = String(req.body.reference || "").trim();
 
-  if (!Number.isFinite(amount) || amount < 1 || amount > 100000) {
-    return res.redirect("/retailer/dashboard?wallet=invalid");
+// Admin: View Wallet Payment Screenshot
+app.get("/admin/wallet/:id/payment-proof", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
   }
 
   try {
-    const userClient = getUserClient(req);
-    const { error } = await userClient
+    const { data: tx, error } = await supabaseAdmin
       .from("wallet_transactions")
-      .insert({
-        retailer_id: req.session.user.id,
-        amount,
-        type: "add_money",
-        status: "pending",
-        payment_method,
-        reference
-      });
+      .select("payment_proof_path,type")
+      .eq("id", req.params.id)
+      .single();
 
-    if (error) {
-      console.error("WALLET REQUEST ERROR:", error);
-      return res.redirect("/retailer/dashboard?wallet=error");
+    if (error || !tx || tx.type !== "add_money" || !tx.payment_proof_path) {
+      return res.status(404).send("Payment Screenshot नहीं मिला।");
     }
 
-    return res.redirect("/retailer/dashboard?wallet=success");
+    const { data, error: urlError } = await supabaseAdmin.storage
+      .from("service-documents")
+      .createSignedUrl(tx.payment_proof_path, 60);
+
+    if (urlError || !data?.signedUrl) {
+      return res.status(500).send("Screenshot खोलने में समस्या हुई।");
+    }
+
+    return res.redirect(data.signedUrl);
   } catch (err) {
-    console.error("WALLET REQUEST ERROR:", err);
-    return res.redirect("/retailer/dashboard?wallet=error");
+    console.error("PAYMENT PROOF VIEW ERROR:", err);
+    return res.status(500).send("Server Error");
   }
 });
 
@@ -554,7 +635,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: walletRequests, error: walletError } = await supabaseAdmin
       .from("wallet_transactions")
-      .select("id,retailer_id,amount,payment_method,reference,status,created_at")
+      .select("id,retailer_id,amount,payment_method,reference,payment_proof_path,status,created_at")
       .eq("type", "add_money")
       .order("created_at", { ascending: false });
 

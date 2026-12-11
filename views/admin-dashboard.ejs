@@ -129,6 +129,13 @@
           <p><b>रकम:</b> ₹<%= Number(tx.amount).toFixed(2) %></p>
           <p><b>Payment Method:</b> <%= tx.payment_method || "-" %></p>
           <p><b>Transaction ID:</b> <%= tx.reference || "-" %></p>
+          <% if (tx.payment_proof_path) { %>
+            <p><b>Payment Screenshot:</b>
+              <a href="/admin/wallet/<%= tx.id %>/payment-proof" target="_blank" rel="noopener">Screenshot देखें</a>
+            </p>
+          <% } else { %>
+            <p class="text-danger"><b>Screenshot:</b> उपलब्ध नहीं</p>
+          <% } %>
           <p><b>Status:</b> <%= tx.status %></p>
 
           <% if (tx.status === "pending") { %>
