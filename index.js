@@ -379,7 +379,7 @@ app.post(
       if (service.name === "Voter ID PDF Download") {
         const epic = (req.body.epic_number || "").trim().toUpperCase();
 
-        if (!/^[A-Z0-9]{10}$/.test(epic) || files.length > 0) {
+        if (!/^[A-Z0-9]{1,17}$/.test(epic) || files.length > 0) {
           return res.redirect("/retailer/dashboard?order=details-error");
         }
 
@@ -392,7 +392,7 @@ app.post(
         const newMobile = (req.body.new_mobile_number || "").trim();
 
         if (
-          !/^[A-Z0-9]{10}$/.test(epic) ||
+          !/^[A-Z0-9]{1,17}$/.test(epic) ||
           !/^[0-9]{10}$/.test(newMobile) ||
           files.length > 0
         ) {
