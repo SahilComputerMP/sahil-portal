@@ -251,10 +251,17 @@
           <p class="mb-1"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
           <p class="mb-1"><b>Order ID:</b> <%= order.id %></p>
           <hr>
-          <h6>Customer Details</h6>
-          <p><b>ग्राहक का नाम:</b> <%= order.customer_name || "-" %></p>
-          <p><b>ग्राहक मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
-          <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
+          <h6>Customer / Service Details</h6>
+          <% if (order.service_name === "Voter ID PDF Download" || order.service_name === "Voter ID Mobile Number Link") { %>
+            <p><b>EPIC Number:</b> <%= (order.customer_details || "").replace("EPIC Number:", "").trim() || "-" %></p>
+            <% if (order.service_name === "Voter ID Mobile Number Link") { %>
+              <p><b>नया Mobile Number:</b> <%= order.customer_mobile || "-" %></p>
+            <% } %>
+          <% } else { %>
+            <p><b>ग्राहक का नाम:</b> <%= order.customer_name || "-" %></p>
+            <p><b>ग्राहक मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
+            <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
+          <% } %>
 
           <h6>Uploaded Documents</h6>
           <% if (Array.isArray(order.document_paths) && order.document_paths.length > 0) { %>
@@ -268,7 +275,7 @@
                 </a>
               </div>
             <% }); %>
-          <% } else { %>
+          <% } else if (order.service_name !== "Voter ID PDF Download" && order.service_name !== "Voter ID Mobile Number Link") { %>
             <p class="text-danger">कोई Document Upload नहीं किया गया।</p>
           <% } %>
           <hr>

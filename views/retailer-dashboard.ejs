@@ -65,39 +65,78 @@
                   enctype="multipart/form-data"
                   onsubmit="return confirm('क्या आप यह Service Order जमा करना चाहते हैं? रकम Wallet से कटेगी।');">
 
-                  <div class="mb-2">
-                    <label class="form-label">ग्राहक का पूरा नाम *</label>
-                    <input type="text" name="customer_name" class="form-control"
-                      placeholder="ग्राहक का नाम" required maxlength="100">
-                  </div>
+                  <% if (service.name === "Voter ID PDF Download") { %>
 
-                  <div class="mb-2">
-                    <label class="form-label">ग्राहक का मोबाइल नंबर *</label>
-                    <input type="tel" name="customer_mobile" class="form-control"
-                      placeholder="10 अंकों का मोबाइल नंबर"
-                      pattern="[0-9]{10}" maxlength="10" required>
-                  </div>
+                    <div class="mb-3">
+                      <label class="form-label">Voter ID EPIC Number *</label>
+                      <input type="text" name="epic_number" class="form-control"
+                        placeholder="10 अंकों का EPIC Number"
+                        pattern="[A-Za-z0-9]{10}" maxlength="10"
+                        style="text-transform:uppercase" required>
+                    </div>
 
-                  <div class="mb-2">
-                    <label class="form-label">अन्य जानकारी</label>
-                    <textarea name="customer_details" class="form-control"
-                      rows="2" maxlength="2000"
-                      placeholder="ग्राहक की अतिरिक्त जानकारी"></textarea>
-                  </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                      Voter ID PDF Order करें
+                    </button>
 
-                  <div class="mb-3">
-                    <label class="form-label">ग्राहक के दस्तावेज़ / फोटो / PDF *</label>
-                    <input type="file" name="documents" class="form-control"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      multiple required>
-                    <small class="text-muted">
-                      अधिकतम 6 फाइलें, प्रत्येक 10 MB तक। कैमरा, गैलरी या PDF चुनें।
-                    </small>
-                  </div>
+                  <% } else if (service.name === "Voter ID Mobile Number Link") { %>
 
-                  <button type="submit" class="btn btn-primary w-100">
-                    दस्तावेज़ भेजें और Order करें
-                  </button>
+                    <div class="mb-2">
+                      <label class="form-label">Voter ID EPIC Number *</label>
+                      <input type="text" name="epic_number" class="form-control"
+                        placeholder="10 अंकों का EPIC Number"
+                        pattern="[A-Za-z0-9]{10}" maxlength="10"
+                        style="text-transform:uppercase" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">नया Mobile Number *</label>
+                      <input type="tel" name="new_mobile_number" class="form-control"
+                        placeholder="10 अंकों का नया मोबाइल नंबर"
+                        pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      Mobile Link Order करें
+                    </button>
+
+                  <% } else { %>
+
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control"
+                        placeholder="ग्राहक का नाम" required maxlength="100">
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control"
+                        placeholder="10 अंकों का मोबाइल नंबर"
+                        pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">अन्य जानकारी</label>
+                      <textarea name="customer_details" class="form-control"
+                        rows="2" maxlength="2000"
+                        placeholder="ग्राहक की अतिरिक्त जानकारी"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">ग्राहक के दस्तावेज़ / फोटो / PDF *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        multiple required>
+                      <small class="text-muted">
+                        अधिकतम 6 फाइलें, प्रत्येक 10 MB तक। कैमरा, गैलरी या PDF चुनें।
+                      </small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      दस्तावेज़ भेजें और Order करें
+                    </button>
+
+                  <% } %>
                 </form>
               </div>
             </div>

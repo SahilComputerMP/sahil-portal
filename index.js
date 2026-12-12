@@ -341,7 +341,7 @@ app.get("/admin/wallet/:id/payment-proof", async (req, res) => {
   }
 });
 
-// Retailer Service Order with Customer Documents
+// Retailer Service Order - Service Specific Forms
 app.post(
   "/retailer/services/:id/order",
   (req, res, next) => {
@@ -358,18 +358,61 @@ app.post(
       return res.redirect("/retailer/login");
     }
 
-    const customerName = (req.body.customer_name || "").trim();
-    const customerMobile = (req.body.customer_mobile || "").trim();
-    const customerDetails = (req.body.customer_details || "").trim();
     const files = req.files || [];
-
-    if (!customerName || !/^[0-9]{10}$/.test(customerMobile) || files.length === 0) {
-      return res.redirect("/retailer/dashboard?order=details-error");
-    }
-
     const uploadedPaths = [];
 
     try {
+      const { data: service, error: serviceError } = await supabaseAdmin
+        .from("services")
+        .select("id,name,is_active")
+        .eq("id", req.params.id)
+        .maybeSingle();
+
+      if (serviceError || !service || !service.is_active) {
+        return res.redirect("/retailer/dashboard?order=service-error");
+      }
+
+      let customerName = (req.body.customer_name || "").trim();
+      let customerMobile = (req.body.customer_mobile || "").trim();
+      let customerDetails = (req.body.customer_details || "").trim();
+
+      if (service.name === "Voter ID PDF Download") {
+        const epic = (req.body.epic_number || "").trim().toUpperCase();
+
+        if (!/^[A-Z0-9]{10}$/.test(epic) || files.length > 0) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails = "EPIC Number: " + epic;
+
+      } else if (service.name === "Voter ID Mobile Number Link") {
+        const epic = (req.body.epic_number || "").trim().toUpperCase();
+        const newMobile = (req.body.new_mobile_number || "").trim();
+
+        if (
+          !/^[A-Z0-9]{10}$/.test(epic) ||
+          !/^[0-9]{10}$/.test(newMobile) ||
+          files.length > 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = newMobile;
+        customerDetails = "EPIC Number: " + epic;
+
+      } else {
+        if (
+          !customerName ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          files.length === 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+      }
+
       const retailerId = req.session.user.id;
       const documents = [];
 
@@ -408,15 +451,17 @@ app.post(
 
       const { error } = await userClient.rpc("place_service_order", {
         p_service_id: req.params.id,
-        p_customer_name: customerName,
-        p_customer_mobile: customerMobile,
+        p_customer_name: customerName || null,
+        p_customer_mobile: customerMobile || null,
         p_customer_details: customerDetails,
         p_documents: documents
       });
 
       if (error) {
         console.error("SERVICE ORDER ERROR:", error);
-        await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
+        if (uploadedPaths.length) {
+          await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
+        }
         return res.redirect("/retailer/dashboard?order=error");
       }
 
