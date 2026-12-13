@@ -70,19 +70,28 @@
   <div class="container mb-5">
     <%
       const allWalletRequests = walletRequests || [];
+      const allServiceOrders = serviceOrders || [];
+      const allRefunds = refundTransactions || [];
+
       const pendingCount = allWalletRequests.filter(tx => tx.status === "pending").length;
       const approvedCount = allWalletRequests.filter(tx => tx.status === "approved").length;
       const rejectedCount = allWalletRequests.filter(tx => tx.status === "rejected").length;
       const approvedTotal = allWalletRequests
         .filter(tx => tx.status === "approved")
         .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+
+      const totalOrders = allServiceOrders.length;
+      const completedOrders = allServiceOrders.filter(order => order.status === "completed").length;
+      const rejectedOrders = allServiceOrders.filter(order => order.status === "rejected").length;
+      const totalRefundAmount = allRefunds.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     %>
 
-    <div class="row g-3 mt-3 mb-4">
+    <h4 class="mt-3 mb-3">Wallet Add Money Summary</h4>
+    <div class="row g-3 mb-4">
       <div class="col-6 col-md-3">
         <div class="card shadow-sm border-warning">
           <div class="card-body">
-            <h6>Pending Requests</h6>
+            <h6>Pending Add Money</h6>
             <h3><%= pendingCount %></h3>
           </div>
         </div>
@@ -90,7 +99,7 @@
       <div class="col-6 col-md-3">
         <div class="card shadow-sm border-success">
           <div class="card-body">
-            <h6>Approved Requests</h6>
+            <h6>Approved Add Money</h6>
             <h3><%= approvedCount %></h3>
           </div>
         </div>
@@ -98,7 +107,7 @@
       <div class="col-6 col-md-3">
         <div class="card shadow-sm border-danger">
           <div class="card-body">
-            <h6>Rejected Requests</h6>
+            <h6>Rejected Add Money</h6>
             <h3><%= rejectedCount %></h3>
           </div>
         </div>
@@ -106,8 +115,44 @@
       <div class="col-6 col-md-3">
         <div class="card shadow-sm border-primary">
           <div class="card-body">
-            <h6>Approved Amount</h6>
+            <h6>Approved Add Money Amount</h6>
             <h3>₹<%= approvedTotal.toFixed(2) %></h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mt-4 mb-3">Service Orders Summary</h4>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h6>Total Service Orders</h6>
+            <h3><%= totalOrders %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-success">
+          <div class="card-body">
+            <h6>Completed Orders</h6>
+            <h3><%= completedOrders %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-danger">
+          <div class="card-body">
+            <h6>Rejected Orders</h6>
+            <h3><%= rejectedOrders %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-info">
+          <div class="card-body">
+            <h6>Total Refund Amount</h6>
+            <h3>₹<%= totalRefundAmount.toFixed(2) %></h3>
           </div>
         </div>
       </div>

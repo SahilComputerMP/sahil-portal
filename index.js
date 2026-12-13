@@ -867,6 +867,14 @@ app.get("/admin", async (req, res) => {
 
     if (ordersError) throw ordersError;
 
+    const { data: refundTransactions, error: refundError } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("amount")
+      .eq("type", "service_refund")
+      .eq("status", "approved");
+
+    if (refundError) throw refundError;
+
     const orderRetailerIds = [...new Set((serviceOrders || []).map(order => order.retailer_id))];
     let orderProfiles = [];
 
@@ -895,6 +903,7 @@ app.get("/admin", async (req, res) => {
       walletRequests: requestsWithRetailers,
       services: services || [],
       serviceOrders: ordersWithRetailers,
+      refundTransactions: refundTransactions || [],
       message: req.query.updated || null
     });
   } catch (err) {
