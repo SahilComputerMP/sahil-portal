@@ -413,6 +413,31 @@ app.post(
           "\nDate of Birth: " + dob +
           (extraDetails ? "\nOther Details: " + extraDetails : "");
 
+      } else if (
+        service.name === "Aadhaar Assistance - Madhya Pradesh" ||
+        service.name === "Aadhaar Assistance - Other States"
+      ) {
+        const aadhaarState = service.name === "Aadhaar Assistance - Madhya Pradesh"
+          ? "Madhya Pradesh"
+          : (req.body.aadhaar_state || "").trim();
+
+        if (
+          !customerName ||
+          customerName.length > 100 ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          !aadhaarState ||
+          aadhaarState.length > 60 ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerDetails =
+          "Service Region: " + aadhaarState +
+          "\nCustomer consent: Yes" +
+          (customerDetails ? "\nOther Details: " + customerDetails.slice(0, 1000) : "");
+
       } else if (service.name === "Voter ID PDF Download") {
         const epic = (req.body.epic_number || "").trim();
 
