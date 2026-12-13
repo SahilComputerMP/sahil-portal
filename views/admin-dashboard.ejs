@@ -353,6 +353,55 @@
     <% }); %>
 
     <hr class="my-4">
+    <h4 class="mt-4 mb-3">Aadhaar Assistance Requests</h4>
+    <%
+      const aadhaarOrders = aadhaarRequests || [];
+    %>
+    <% if (aadhaarOrders.length === 0) { %>
+      <div class="alert alert-info">अभी कोई Aadhaar Assistance Request नहीं आया है।</div>
+    <% } %>
+
+    <% aadhaarOrders.forEach(function(order) { %>
+      <div class="card shadow-sm border-primary mb-3">
+        <div class="card-body">
+          <h5><%= order.service_name %></h5>
+          <p class="mb-1"><b>ग्राहक:</b> <%= order.customer_name || "-" %></p>
+          <p class="mb-1"><b>मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
+          <p class="mb-1"><b>अन्य जानकारी:</b></p>
+          <p><%= order.customer_details || "-" %></p>
+          <hr>
+          <p class="mb-1"><b>Retailer:</b> <%= order.retailer ? (order.retailer.shop_name || "-") : "-" %></p>
+          <p class="mb-1"><b>Retailer ID:</b> <%= order.retailer ? (order.retailer.retailer_id || "-") : "-" %></p>
+          <p class="mb-1"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
+          <p class="mb-1"><b>Order ID:</b> <%= order.id %></p>
+          <p class="mb-1"><b>तारीख:</b> <%= new Date(order.created_at).toLocaleString("en-IN") %></p>
+          <p><b>Status:</b>
+            <% if (order.status === "completed") { %>
+              <span class="badge bg-success">Completed</span>
+            <% } else if (order.status === "rejected") { %>
+              <span class="badge bg-danger">Rejected</span>
+            <% } else { %>
+              <span class="badge bg-warning text-dark">Pending</span>
+            <% } %>
+          </p>
+          <% if (order.admin_note) { %>
+            <p><b>Admin Note:</b> <%= order.admin_note %></p>
+          <% } %>
+          <% if (order.status === "pending") { %>
+            <form method="POST" action="/admin/service-orders/<%= order.id %>/status">
+              <div class="mb-2">
+                <label class="form-label">Admin Note</label>
+                <textarea name="admin_note" class="form-control" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"></textarea>
+              </div>
+              <button type="submit" class="btn btn-success btn-sm" name="status" value="completed">काम पूरा करें</button>
+              <button type="submit" class="btn btn-danger btn-sm mt-2" name="status" value="rejected"
+                onclick="return confirm('क्या आप यह Request Reject करके Retailer के पैसे वापस करना चाहते हैं?')">Reject और Wallet Refund</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+
     <h4 class="mb-3">Retailer Service Orders</h4>
 
     <% if (!serviceOrders || serviceOrders.length === 0) { %>

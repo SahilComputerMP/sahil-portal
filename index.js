@@ -976,13 +976,21 @@ app.get("/admin", async (req, res) => {
       retailer: orderProfileMap[order.retailer_id] || null
     }));
 
+    const isAadhaarOrder = order =>
+      order.service_name === "Aadhaar Assistance - Madhya Pradesh" ||
+      order.service_name === "Aadhaar Assistance - Other States";
+
+    const aadhaarRequests = ordersWithRetailers.filter(isAadhaarOrder);
+    const otherServiceOrders = ordersWithRetailers.filter(order => !isAadhaarOrder(order));
+
     res.render("admin-dashboard", {
       email: req.session.user.email,
       retailers: retailers || [],
       walletRequests: requestsWithRetailers,
       servicePurchaseTransactions: servicePurchaseTransactions || [],
       services: services || [],
-      serviceOrders: ordersWithRetailers,
+      serviceOrders: otherServiceOrders,
+      aadhaarRequests,
       refundTransactions: refundTransactions || [],
       message: req.query.updated || null
     });
