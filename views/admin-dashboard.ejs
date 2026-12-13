@@ -387,6 +387,43 @@
           <% if (order.admin_note) { %>
             <p><b>Admin Note:</b> <%= order.admin_note %></p>
           <% } %>
+          <%
+            let aadhaarResultFiles = Array.isArray(order.result_files) ? [...order.result_files] : [];
+            if (order.result_file_path && !aadhaarResultFiles.some(f => f.path === order.result_file_path)) {
+              aadhaarResultFiles.push({ path: order.result_file_path, name: order.result_file_name || "पुरानी Result File" });
+            }
+          %>
+          <% if (aadhaarResultFiles.length > 0) { %>
+            <p><b>Uploaded Aadhaar PDF:</b></p>
+            <% aadhaarResultFiles.forEach(function(file, index) { %>
+              <a class="btn btn-outline-success btn-sm mb-2"
+                 href="/service-orders/<%= order.id %>/result/<%= index %>"
+                 target="_blank">
+                Download <%= file.name || ("Result File " + (index + 1)) %>
+              </a>
+            <% }); %>
+          <% } %>
+
+          <% if (order.status !== "rejected") { %>
+            <form method="POST"
+                  action="/admin/service-orders/<%= order.id %>/result"
+                  enctype="multipart/form-data"
+                  class="border rounded p-3 mb-3">
+              <div class="mb-2">
+                <label class="form-label">Aadhaar Result Message</label>
+                <textarea name="result_text" class="form-control" rows="2"
+                  placeholder="वैकल्पिक जानकारी"><%= order.service_result_text || "" %></textarea>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Aadhaar PDF Upload</label>
+                <input type="file" name="result_files" class="form-control"
+                  accept=".pdf,application/pdf" multiple>
+                <small class="text-muted">PDF फाइल चुनें। अधिकतम 6 Result Files।</small>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">PDF Upload / Result सेव करें</button>
+            </form>
+          <% } %>
+
           <% if (order.status === "pending") { %>
             <form method="POST" action="/admin/service-orders/<%= order.id %>/status">
               <div class="mb-2">

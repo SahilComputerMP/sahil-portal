@@ -232,6 +232,54 @@ app.post("/retailer/login", async (req, res) => {
 });
 
 
+
+// Retailer Forgot Password
+app.get("/retailer/forgot-password", (req, res) => {
+  res.render("forgot-password", { error: null, success: null });
+});
+
+app.post("/retailer/forgot-password", async (req, res) => {
+  const email = (req.body.email || "").trim().toLowerCase();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).render("forgot-password", {
+      error: "कृपया सही Email ID लिखें।",
+      success: null
+    });
+  }
+
+  try {
+    const redirectTo = `${req.protocol}://${req.get("host")}/retailer/reset-password`;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo
+    });
+
+    if (error) {
+      console.error("PASSWORD RESET EMAIL ERROR:", error.message);
+    }
+
+    return res.render("forgot-password", {
+      error: null,
+      success: "यदि इस Email ID पर अकाउंट है, तो Password Reset Link भेज दिया गया है। अपना Inbox और Spam Folder जाँचें।"
+    });
+  } catch (err) {
+    console.error("FORGOT PASSWORD ERROR:", err.message);
+    return res.status(500).render("forgot-password", {
+      error: "अभी ईमेल नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।",
+      success: null
+    });
+  }
+});
+
+// Retailer Reset Password Page
+app.get("/retailer/reset-password", (req, res) => {
+  res.render("reset-password", {
+    supabaseUrl: process.env.SUPABASE_URL,
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY
+  });
+});
+
 // Retailer Add Money Request with UTR and Payment Screenshot
 app.post(
   "/retailer/wallet/request",
@@ -596,6 +644,7 @@ app.get("/retailer/dashboard", async (req, res) => {
       console.error("SERVICE ORDERS LOAD ERROR:", ordersError);
     }
 
+    retailer.email = retailer.email || req.session.user.email || null;
     res.render("retailer-dashboard", {
       retailer,
       transactions: transactions || [],
