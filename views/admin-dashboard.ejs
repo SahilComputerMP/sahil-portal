@@ -72,6 +72,7 @@
       const allWalletRequests = walletRequests || [];
       const allServiceOrders = serviceOrders || [];
       const allRefunds = refundTransactions || [];
+      const allServicePurchases = servicePurchaseTransactions || [];
       const allRetailers = retailers || [];
       const allServices = services || [];
 
@@ -91,6 +92,8 @@
       const completedOrders = allServiceOrders.filter(order => order.status === "completed").length;
       const rejectedOrders = allServiceOrders.filter(order => order.status === "rejected").length;
       const totalRefundAmount = allRefunds.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+      const totalWalletBalance = allRetailers.reduce((sum, r) => sum + Number(r.wallet_balance || 0), 0);
+      const totalServicePurchase = allServicePurchases.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     %>
 
     <h4 class="mt-3 mb-3">Retailers & Services Summary</h4>
@@ -124,6 +127,34 @@
           <div class="card-body">
             <h6>Active Services</h6>
             <h3><%= activeServices %></h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mt-3 mb-3">Retailer Wallet Summary</h4>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="card shadow-sm border-primary">
+          <div class="card-body">
+            <h6>Total Wallet Balance</h6>
+            <h3>₹<%= totalWalletBalance.toFixed(2) %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card shadow-sm border-success">
+          <div class="card-body">
+            <h6>Total Approved Recharge</h6>
+            <h3>₹<%= approvedTotal.toFixed(2) %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h6>Total Service Purchase</h6>
+            <h3>₹<%= totalServicePurchase.toFixed(2) %></h3>
           </div>
         </div>
       </div>

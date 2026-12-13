@@ -817,7 +817,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: retailers, error } = await userClient
       .from("profiles")
-      .select("id,full_name,mobile,shop_name,address,role,status,created_at")
+      .select("id,full_name,mobile,shop_name,address,role,status,created_at,wallet_balance")
       .eq("role", "retailer")
       .order("created_at", { ascending: false });
 
@@ -830,6 +830,14 @@ app.get("/admin", async (req, res) => {
       .order("created_at", { ascending: false });
 
     if (walletError) throw walletError;
+
+    const { data: servicePurchaseTransactions, error: purchaseError } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("amount")
+      .eq("type", "service_purchase")
+      .eq("status", "approved");
+
+    if (purchaseError) throw purchaseError;
 
     const retailerIds = [...new Set((walletRequests || []).map(tx => tx.retailer_id))];
     let walletProfiles = [];
@@ -901,6 +909,7 @@ app.get("/admin", async (req, res) => {
       email: req.session.user.email,
       retailers: retailers || [],
       walletRequests: requestsWithRetailers,
+      servicePurchaseTransactions: servicePurchaseTransactions || [],
       services: services || [],
       serviceOrders: ordersWithRetailers,
       refundTransactions: refundTransactions || [],
