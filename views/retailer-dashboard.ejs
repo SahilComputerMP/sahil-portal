@@ -141,7 +141,126 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                   enctype="multipart/form-data"
                   onsubmit="return confirm('क्या आप यह Service Order जमा करना चाहते हैं? रकम Wallet से कटेगी।');">
 
-                  <% if (service.name === "Voter ID PDF Download") { %>
+                  <% if (service.name.includes("PAN Card New Apply With OTP")) { %>
+
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control"
+                        placeholder="ग्राहक का पूरा नाम" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control"
+                        placeholder="10 अंकों का मोबाइल नंबर"
+                        pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">आधार कार्ड Front फोटो चुनें</label>
+                      <input type="file" class="form-control"
+                        accept="image/jpeg,image/png,image/webp">
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">आधार कार्ड Back फोटो चुनें</label>
+                      <input type="file" class="form-control"
+                        accept="image/jpeg,image/png,image/webp">
+                    </div>
+
+
+
+
+
+                    <div class="mb-3">
+                      <button type="button" class="btn btn-success w-100"
+                        onclick="const f=this.closest('form');const n=f.querySelector('[name=customer_name]').value.trim();const m=f.querySelector('[name=customer_mobile]').value.trim();if(!n||!/^[0-9]{10}$/.test(m)){alert('कृपया ग्राहक का नाम और सही 10 अंकों का मोबाइल नंबर भरें।');return;}const t='PAN Card With OTP Request\\nCustomer Name: '+n+'\\nMobile: '+m;window.open('https://wa.me/919691743844?text='+encodeURIComponent(t),'_blank');">
+                        With OTP – WhatsApp पर Request करें
+                      </button>
+                      <small class="text-muted">OTP से PAN आवेदन के लिए WhatsApp पर संपर्क करें। इस अनुरोध पर Wallet से पैसे नहीं कटेंगे।</small>
+                    </div>
+
+                                      <% } else if (service.name.includes("PAN Card New Apply Without OTP")) { %>
+
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control"
+                        placeholder="ग्राहक का पूरा नाम" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control"
+                        placeholder="10 अंकों का मोबाइल नंबर"
+                        pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+
+<div class="mb-3">
+                        <button type="button" class="btn btn-primary w-100"
+                          onclick="const box=this.closest('form').querySelector('#panWithoutOtpFields');box.disabled=false;box.classList.remove('d-none');this.classList.add('d-none');">
+                          Without OTP – PAN आवेदन खोलें
+                        </button>
+                        <small class="text-muted">बिना OTP आवेदन के लिए पूरा फॉर्म भरें।</small>
+                      </div>
+                      <fieldset id="panWithoutOtpFields" disabled class="d-none border-0 p-0 m-0">
+                      <div class="mb-2">
+                      <label class="form-label">पिता का पूरा नाम *</label>
+                      <input type="text" name="father_name" class="form-control"
+                        placeholder="पिता का पूरा नाम" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">जन्मतिथि *</label>
+                      <input type="date" name="date_of_birth" class="form-control"
+                        max="<%= new Date().toISOString().slice(0,10) %>" required>
+                      <small class="text-muted">कैलेंडर से तारीख चुनें या तारीख लिखें।</small>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">अन्य जानकारी</label>
+                      <textarea name="customer_details" class="form-control"
+                        rows="2" maxlength="2000"
+                        placeholder="ग्राहक की अतिरिक्त जानकारी (वैकल्पिक)"></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">1. आधार कार्ड Front *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">2. आधार कार्ड Back *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">3. जन्मतिथि का प्रमाण (DOB Proof) *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">4. पासपोर्ट साइज फोटो *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">5. हस्ताक्षर (Signature) *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                      <small class="text-muted">हर फाइल अधिकतम 10 MB तक। सभी पाँच दस्तावेज़ देना जरूरी है।</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      PAN New Application Order करें
+                    </button>
+
+                  </fieldset>
+
+                    <% } else if (service.name === "Voter ID PDF Download") { %>
 
                     <div class="mb-3">
                       <label class="form-label">Voter ID EPIC Number *</label>

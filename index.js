@@ -376,7 +376,44 @@ app.post(
       let customerMobile = (req.body.customer_mobile || "").trim();
       let customerDetails = (req.body.customer_details || "").trim();
 
-      if (service.name === "Voter ID PDF Download") {
+      if (service.name.includes("PAN Card New Apply Without OTP")) {
+        const fatherName = (req.body.father_name || "").trim();
+        const dob = (req.body.date_of_birth || "").trim();
+        const extraDetails = (req.body.customer_details || "").trim();
+
+        const dobParts = dob.split("-").map(Number);
+        const dobDate = new Date(Date.UTC(dobParts[0], dobParts[1] - 1, dobParts[2]));
+        const validDob =
+          /^\d{4}-\d{2}-\d{2}$/.test(dob) &&
+          dobParts.length === 3 &&
+          dobDate.getUTCFullYear() === dobParts[0] &&
+          dobDate.getUTCMonth() === dobParts[1] - 1 &&
+          dobDate.getUTCDate() === dobParts[2] &&
+          dob <= new Date().toISOString().slice(0, 10);
+
+        if (
+          !customerName ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          !fatherName ||
+          fatherName.length > 100 ||
+          !validDob ||
+          files.length !== 5 ||
+          files.slice(0, 3).some(f =>
+            !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(f.mimetype)
+          ) ||
+          files.slice(3, 5).some(f =>
+            !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(f.mimetype)
+          )
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerDetails =
+          "Father Name: " + fatherName +
+          "\nDate of Birth: " + dob +
+          (extraDetails ? "\nOther Details: " + extraDetails : "");
+
+      } else if (service.name === "Voter ID PDF Download") {
         const epic = (req.body.epic_number || "").trim();
 
         if (!/^[A-Za-z0-9/]{1,30}$/.test(epic) || files.length > 0) {
@@ -415,8 +452,15 @@ app.post(
 
       const retailerId = req.session.user.id;
       const documents = [];
+      const panDocumentLabels = [
+        "Aadhaar Card Front",
+        "Aadhaar Card Back",
+        "Date of Birth Proof",
+        "Passport Size Photo",
+        "Signature"
+      ];
 
-      for (const file of files) {
+      for (const [fileIndex, file] of files.entries()) {
         const extension = {
           "image/jpeg": ".jpg",
           "image/png": ".png",
@@ -442,7 +486,9 @@ app.post(
         uploadedPaths.push(path);
         documents.push({
           path,
-          name: file.originalname,
+          name: service.name.includes("PAN Card New Apply Without OTP")
+            ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`
+            : file.originalname,
           type: file.mimetype
         });
       }

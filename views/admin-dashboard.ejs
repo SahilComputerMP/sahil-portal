@@ -379,7 +379,19 @@
           <% } else { %>
             <p><b>ग्राहक का नाम:</b> <%= order.customer_name || "-" %></p>
             <p><b>ग्राहक मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
-            <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
+            <% if ((order.service_name === "PAN Card New Application" || order.service_name === "PAN Card New Apply Without OTP")) { %>
+              <%
+                const panDetails = (order.customer_details || "").split("\n");
+                const father = panDetails.find(x => x.startsWith("Father Name:"));
+                const dob = panDetails.find(x => x.startsWith("Date of Birth:"));
+                const other = panDetails.find(x => x.startsWith("Other Details:"));
+              %>
+              <p><b>पिता का नाम:</b> <%= father ? father.replace("Father Name:", "").trim() : "-" %></p>
+              <p><b>जन्मतिथि:</b> <%= dob ? dob.replace("Date of Birth:", "").trim() : "-" %></p>
+              <p><b>अन्य जानकारी:</b> <%= other ? other.replace("Other Details:", "").trim() : "-" %></p>
+            <% } else { %>
+              <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
+            <% } %>
           <% } %>
 
           <h6>Uploaded Documents</h6>
