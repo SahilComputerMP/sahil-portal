@@ -6,7 +6,35 @@
   <title>Retailer Dashboard - Sahil Computer</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <style>.service-card{border-radius:16px;transition:transform .2s}.service-card:hover{transform:translateY(-3px)}.service-icon{font-size:42px;color:#0d6efd;background:#eaf2ff;border-radius:16px;padding:12px;display:inline-block;min-width:76px}</style>
+  <style>
+body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
+.navbar{background:linear-gradient(120deg,#052d70,#0879dc)!important;box-shadow:0 3px 12px #0002}
+.navbar-brand{font-weight:800;letter-spacing:.5px}
+.container{max-width:1100px}
+.card{border:0;border-radius:18px;box-shadow:0 5px 20px #18365b12!important}
+.service-card{border-radius:20px;transition:transform .2s,box-shadow .2s;border:1px solid #e5ebf5}
+.service-card:hover{transform:translateY(-4px);box-shadow:0 10px 25px #18365b20!important}
+.service-card .card-body{padding:22px 16px}
+.service-icon{width:84px;height:84px;font-size:38px;color:#075fc5;background:linear-gradient(145deg,#e1efff,#f2f7ff);border:1px solid #d7e8ff!important;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;transition:.2s}
+.service-icon:hover{background:#d8eaff;transform:scale(1.05)}
+.service-card h5{font-weight:700;color:#173b68}
+.service-card p{font-size:14px;min-height:40px}
+.service-card .text-primary{font-weight:800}
+.service-card .collapse{background:#f5f8fd;padding:14px;border-radius:14px;border:1px solid #e2eaf5}
+.form-control{border-radius:10px;padding:11px}
+.btn{border-radius:10px;font-weight:600}
+.service-card .btn-outline-primary{padding:11px}
+.alert{border-radius:12px}
+@media(max-width:575.98px){
+.container{padding-left:12px;padding-right:12px}
+.service-card .card-body{padding:15px 8px}
+.service-icon{width:64px;height:64px;font-size:30px;border-radius:19px}
+.service-card h5{font-size:15px;overflow-wrap:anywhere}
+.service-card p{font-size:12px;min-height:48px}
+.service-card .text-primary{font-size:18px}
+.service-card .btn{font-size:12px;padding:9px 4px}
+}
+</style>
 </head>
 <body class="bg-light">
   <nav class="navbar navbar-dark bg-primary">
@@ -56,7 +84,7 @@
         </div>
       <% } else { %>
         <% services.forEach(function(service) { %>
-          <div class="col-md-6 col-lg-4 mb-3">
+          <div class="col-6 col-md-6 col-lg-4 mb-3">
             <div class="card shadow-sm h-100 service-card">
               <div class="card-body text-center">
                 <button type="button" class="btn border-0 p-0 service-icon mb-3"
