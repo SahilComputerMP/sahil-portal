@@ -485,7 +485,7 @@
               <p><b>पिता का नाम:</b> <%= father ? father.replace("Father Name:", "").trim() : "-" %></p>
               <p><b>जन्मतिथि:</b> <%= dob ? dob.replace("Date of Birth:", "").trim() : "-" %></p>
               <p><b>अन्य जानकारी:</b> <%= other ? other.replace("Other Details:", "").trim() : "-" %></p>
-            <% } else if (order.service_name === "विवाह पंजीयन") { %>
+            <% } else if (["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(order.service_name)) { %>
               <%
                 const vivahDetails = (order.customer_details || "").split("\n");
                 const getVivahValue = (label) => {

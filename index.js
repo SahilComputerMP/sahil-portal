@@ -513,7 +513,7 @@ app.post(
         customerMobile = newMobile;
         customerDetails = "EPIC Number: " + epic;
 
-      } else if (service.name === "विवाह पंजीयन") {
+      } else if (["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)) {
         const husbandName = (req.body.husband_name || "").trim();
         const husbandMemberId = (req.body.husband_member_id || "").trim();
         const husbandDob = (req.body.husband_dob || "").trim();
@@ -550,7 +550,7 @@ app.post(
           !validDate(wifeDob) || ageOnToday(wifeDob) < 18 ||
           !/^[0-9]{10}$/.test(customerMobile) ||
           req.body.customer_consent !== "yes" ||
-          files.length > 2
+          files.length > 2 || (service.name !== "विवाह पंजीयन" && files.length !== 2)
         ) {
           return res.redirect("/retailer/dashboard?order=details-error");
         }
@@ -611,7 +611,7 @@ app.post(
         uploadedPaths.push(path);
         documents.push({
           path,
-          name: service.name === "विवाह पंजीयन"
+          name: ["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)
             ? `${fileIndex === 0 ? "Husband KYC" : "Wife KYC"} - ${file.originalname}`
             : service.name.includes("PAN Card New Apply Without OTP")
               ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`

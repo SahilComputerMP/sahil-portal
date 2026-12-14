@@ -352,7 +352,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       Mobile Link Order करें
                     </button>
 
-                  <% } else if (service.name === "विवाह पंजीयन") { %>
+                  <% } else if (["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)) { %>
 
                     <h6 class="mt-2">पति की जानकारी</h6>
                     <div class="mb-2">
@@ -388,16 +388,16 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                         pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" required>
                     </div>
 
-                    <h6>पति के KYC दस्तावेज (वैकल्पिक)</h6>
+                    <h6>पति के KYC दस्तावेज <%= service.name === "विवाह पंजीयन" ? "(वैकल्पिक)" : "(अनिवार्य)" %></h6>
                     <div class="mb-3">
                       <input type="file" name="documents" class="form-control"
-                        accept="image/jpeg,image/png,image/webp,application/pdf">
+                        accept="image/jpeg,image/png,image/webp,application/pdf" <%= service.name === "विवाह पंजीयन" ? "" : "required" %>>
                     </div>
 
-                    <h6>पत्नी के KYC दस्तावेज (वैकल्पिक)</h6>
+                    <h6>पत्नी के KYC दस्तावेज <%= service.name === "विवाह पंजीयन" ? "(वैकल्पिक)" : "(अनिवार्य)" %></h6>
                     <div class="mb-3">
                       <input type="file" name="documents" class="form-control"
-                        accept="image/jpeg,image/png,image/webp,application/pdf">
+                        accept="image/jpeg,image/png,image/webp,application/pdf" <%= service.name === "विवाह पंजीयन" ? "" : "required" %>>
                     </div>
 
                     <div class="form-check mb-3">
@@ -413,7 +413,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                     </small>
 
                     <button type="submit" class="btn btn-primary w-100">
-                      विवाह पंजीयन Order करें
+                      <%= service.name === "विवाह पंजीयन" ? "विवाह पंजीयन" : service.name %> Order करें
                     </button>
 
                   <% } else { %>
