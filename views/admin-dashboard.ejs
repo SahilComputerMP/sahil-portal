@@ -374,6 +374,11 @@
           <p class="mb-1"><b>Retailer ID:</b> <%= order.retailer ? (order.retailer.retailer_id || "-") : "-" %></p>
           <p class="mb-1"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
           <p class="mb-1"><b>Order ID:</b> <%= order.id %></p>
+          <% if (order.first_downloaded_at) { %>
+            <p class="text-success"><b>पहली डाउनलोड:</b> <%= new Date(order.first_downloaded_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) %></p>
+          <% } else { %>
+            <p class="text-muted"><b>डाउनलोड स्थिति:</b> अभी डाउनलोड नहीं किया</p>
+          <% } %>
           <p class="mb-1"><b>तारीख:</b> <%= new Date(order.created_at).toLocaleString("en-IN") %></p>
           <p><b>Status:</b>
             <% if (order.status === "completed") { %>
@@ -455,6 +460,11 @@
           <p class="mb-1"><b>Retailer ID:</b> <%= order.retailer ? (order.retailer.retailer_id || "-") : "-" %></p>
           <p class="mb-1"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
           <p class="mb-1"><b>Order ID:</b> <%= order.id %></p>
+          <% if (order.first_downloaded_at) { %>
+            <p class="text-success"><b>पहली डाउनलोड:</b> <%= new Date(order.first_downloaded_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) %></p>
+          <% } else { %>
+            <p class="text-muted"><b>डाउनलोड स्थिति:</b> अभी डाउनलोड नहीं किया</p>
+          <% } %>
           <hr>
           <h6>Customer / Service Details</h6>
           <% if (order.service_name === "Voter ID PDF Download" || order.service_name === "Voter ID Mobile Number Link") { %>
@@ -475,6 +485,23 @@
               <p><b>पिता का नाम:</b> <%= father ? father.replace("Father Name:", "").trim() : "-" %></p>
               <p><b>जन्मतिथि:</b> <%= dob ? dob.replace("Date of Birth:", "").trim() : "-" %></p>
               <p><b>अन्य जानकारी:</b> <%= other ? other.replace("Other Details:", "").trim() : "-" %></p>
+            <% } else if (order.service_name === "विवाह पंजीयन") { %>
+              <%
+                const vivahDetails = (order.customer_details || "").split("\n");
+                const getVivahValue = (label) => {
+                  const line = vivahDetails.find(x => x.startsWith(label));
+                  return line ? line.slice(label.length).trim() : "-";
+                };
+              %>
+              <h6 class="mt-3">पति की जानकारी</h6>
+              <p><b>पति का नाम:</b> <%= getVivahValue("Husband Name:") %></p>
+              <p><b>पति Member ID:</b> <%= getVivahValue("Husband Member ID:") %></p>
+              <p><b>पति जन्मतिथि:</b> <%= getVivahValue("Husband DOB:") %></p>
+              <h6 class="mt-3">पत्नी की जानकारी</h6>
+              <p><b>पत्नी का नाम:</b> <%= getVivahValue("Wife Name:") %></p>
+              <p><b>पत्नी Member ID:</b> <%= getVivahValue("Wife Member ID:") %></p>
+              <p><b>पत्नी जन्मतिथि:</b> <%= getVivahValue("Wife DOB:") %></p>
+              <p><b>ग्राहक की सहमति:</b> <%= getVivahValue("Customer consent:") %></p>
             <% } else { %>
               <p><b>अन्य जानकारी:</b> <%= order.customer_details || "-" %></p>
             <% } %>

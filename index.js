@@ -513,6 +513,58 @@ app.post(
         customerMobile = newMobile;
         customerDetails = "EPIC Number: " + epic;
 
+      } else if (service.name === "विवाह पंजीयन") {
+        const husbandName = (req.body.husband_name || "").trim();
+        const husbandMemberId = (req.body.husband_member_id || "").trim();
+        const husbandDob = (req.body.husband_dob || "").trim();
+        const wifeName = (req.body.wife_name || "").trim();
+        const wifeMemberId = (req.body.wife_member_id || "").trim();
+        const wifeDob = (req.body.wife_dob || "").trim();
+
+        const validDate = (value) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+          const date = new Date(value + "T00:00:00Z");
+          return !Number.isNaN(date.getTime()) &&
+            date.toISOString().slice(0, 10) === value &&
+            value <= new Date().toISOString().slice(0, 10);
+        };
+
+        const ageOnToday = (value) => {
+          const dob = new Date(value + "T00:00:00Z");
+          const today = new Date();
+          let age = today.getUTCFullYear() - dob.getUTCFullYear();
+          if (
+            today.getUTCMonth() < dob.getUTCMonth() ||
+            (today.getUTCMonth() === dob.getUTCMonth() &&
+             today.getUTCDate() < dob.getUTCDate())
+          ) age--;
+          return age;
+        };
+
+        if (
+          !husbandName || husbandName.length > 100 ||
+          !husbandMemberId || husbandMemberId.length > 50 ||
+          !validDate(husbandDob) || ageOnToday(husbandDob) < 21 ||
+          !wifeName || wifeName.length > 100 ||
+          !wifeMemberId || wifeMemberId.length > 50 ||
+          !validDate(wifeDob) || ageOnToday(wifeDob) < 18 ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          req.body.customer_consent !== "yes" ||
+          files.length > 2
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = husbandName;
+        customerDetails =
+          "Husband Name: " + husbandName +
+          "\nHusband Member ID: " + husbandMemberId +
+          "\nHusband DOB: " + husbandDob +
+          "\nWife Name: " + wifeName +
+          "\nWife Member ID: " + wifeMemberId +
+          "\nWife DOB: " + wifeDob +
+          "\nCustomer consent: Yes";
+
       } else {
         if (
           !customerName ||
@@ -559,9 +611,11 @@ app.post(
         uploadedPaths.push(path);
         documents.push({
           path,
-          name: service.name.includes("PAN Card New Apply Without OTP")
-            ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`
-            : file.originalname,
+          name: service.name === "विवाह पंजीयन"
+            ? `${fileIndex === 0 ? "Husband KYC" : "Wife KYC"} - ${file.originalname}`
+            : service.name.includes("PAN Card New Apply Without OTP")
+              ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`
+              : file.originalname,
           type: file.mimetype
         });
       }
@@ -886,6 +940,17 @@ app.get("/service-orders/:orderId/result/:fileIndex", async (req, res) => {
 
     if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
 
+    if (req.session.user.role === "retailer") {
+      const { error: timeError } = await supabaseAdmin
+        .from("service_orders")
+        .update({ first_downloaded_at: new Date().toISOString() })
+        .eq("id", req.params.orderId)
+        .is("first_downloaded_at", null);
+
+      console.log("FIRST DOWNLOAD TIME UPDATE:", timeError || "No error");
+      if (timeError) throw timeError;
+    }
+
     return res.redirect(data.signedUrl);
   } catch (err) {
     console.error("SERVICE RESULT ACCESS ERROR:", err);
@@ -919,6 +984,17 @@ app.get("/service-orders/:orderId/result", async (req, res) => {
       .createSignedUrl(order.result_file_path, 60);
 
     if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
+
+    if (req.session.user.role === "retailer") {
+      const { error: timeError } = await supabaseAdmin
+        .from("service_orders")
+        .update({ first_downloaded_at: new Date().toISOString() })
+        .eq("id", req.params.orderId)
+        .is("first_downloaded_at", null);
+
+      if (timeError) throw timeError;
+    }
+
     return res.redirect(data.signedUrl);
   } catch (err) {
     console.error("SERVICE RESULT ACCESS ERROR:", err);
@@ -990,7 +1066,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: serviceOrders, error: ordersError } = await supabaseAdmin
       .from("service_orders")
-      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files")
+      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
       .order("created_at", { ascending: false });
 
     if (ordersError) throw ordersError;

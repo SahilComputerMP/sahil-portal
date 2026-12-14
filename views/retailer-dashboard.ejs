@@ -352,6 +352,70 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       Mobile Link Order करें
                     </button>
 
+                  <% } else if (service.name === "विवाह पंजीयन") { %>
+
+                    <h6 class="mt-2">पति की जानकारी</h6>
+                    <div class="mb-2">
+                      <label class="form-label">पति का पूरा नाम *</label>
+                      <input type="text" name="husband_name" class="form-control" maxlength="100" required>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">पति का Member ID *</label>
+                      <input type="text" name="husband_member_id" class="form-control" maxlength="50" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">पति की जन्मतिथि *</label>
+                      <input type="date" name="husband_dob" class="form-control" required>
+                    </div>
+
+                    <h6>पत्नी की जानकारी</h6>
+                    <div class="mb-2">
+                      <label class="form-label">पत्नी का पूरा नाम *</label>
+                      <input type="text" name="wife_name" class="form-control" maxlength="100" required>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">पत्नी का Member ID *</label>
+                      <input type="text" name="wife_member_id" class="form-control" maxlength="50" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">पत्नी की जन्मतिथि *</label>
+                      <input type="date" name="wife_dob" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">संपर्क मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control"
+                        pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" required>
+                    </div>
+
+                    <h6>पति के KYC दस्तावेज (वैकल्पिक)</h6>
+                    <div class="mb-3">
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf">
+                    </div>
+
+                    <h6>पत्नी के KYC दस्तावेज (वैकल्पिक)</h6>
+                    <div class="mb-3">
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf">
+                    </div>
+
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox"
+                        name="customer_consent" value="yes" required>
+                      <label class="form-check-label">
+                        ग्राहक की अनुमति से सही जानकारी और आवश्यक दस्तावेज जमा कर रहा हूँ।
+                      </label>
+                    </div>
+
+                    <small class="text-muted d-block mb-3">
+                      आवेदन से पहले सरकारी पात्रता और दस्तावेजों की जाँच करें। प्रक्रिया का समय सत्यापन पर निर्भर करेगा।
+                    </small>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      विवाह पंजीयन Order करें
+                    </button>
+
                   <% } else { %>
 
                     <div class="mb-2">
