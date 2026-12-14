@@ -892,12 +892,18 @@ app.post("/admin/service-orders/:id/result", upload.array("result_files", 6), as
 
     if (files.length > 6) throw new Error("एक Order में अधिकतम 6 Result Files रख सकते हैं।");
 
+    const resultUpdate = {
+      service_result_text: resultText,
+      result_files: files
+    };
+
+    if ((req.files || []).length > 0) {
+      resultUpdate.first_downloaded_at = null;
+    }
+
     const { error: updateError } = await supabaseAdmin
       .from("service_orders")
-      .update({
-        service_result_text: resultText,
-        result_files: files
-      })
+      .update(resultUpdate)
       .eq("id", req.params.id);
 
     if (updateError) throw updateError;
@@ -945,7 +951,7 @@ app.get("/service-orders/:orderId/result/:fileIndex", async (req, res) => {
       .from("service-documents")
       .createSignedUrl(files[index].path, 60);
 
-    if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
+    if (signedError || !data) { console.error("RESULT FILE UNAVAILABLE:", signedError); return res.status(404).send("यह Result फाइल अब उपलब्ध नहीं है। कृपया Admin से संपर्क करें।"); }
 
     if (req.session.user.role === "retailer") {
       const { error: timeError } = await supabaseAdmin
@@ -990,7 +996,7 @@ app.get("/service-orders/:orderId/result", async (req, res) => {
       .from("service-documents")
       .createSignedUrl(order.result_file_path, 60);
 
-    if (signedError || !data) throw signedError || new Error("Signed URL नहीं बना।");
+    if (signedError || !data) { console.error("RESULT FILE UNAVAILABLE:", signedError); return res.status(404).send("यह Result फाइल अब उपलब्ध नहीं है। कृपया Admin से संपर्क करें।"); }
 
     if (req.session.user.role === "retailer") {
       const { error: timeError } = await supabaseAdmin
