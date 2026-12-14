@@ -550,6 +550,8 @@ app.post(
           !validDate(wifeDob) || ageOnToday(wifeDob) < 18 ||
           !/^[0-9]{10}$/.test(customerMobile) ||
           req.body.customer_consent !== "yes" ||
+          (service.name === "Single Married Vivah Panjiyan" &&
+            !["husband", "wife"].includes((req.body.previous_marriage_person || "").trim())) ||
           files.length > 2 || (service.name !== "विवाह पंजीयन" && files.length !== 2)
         ) {
           return res.redirect("/retailer/dashboard?order=details-error");
@@ -563,7 +565,12 @@ app.post(
           "\nWife Name: " + wifeName +
           "\nWife Member ID: " + wifeMemberId +
           "\nWife DOB: " + wifeDob +
-          "\nCustomer consent: Yes";
+          "\nCustomer consent: Yes" +
+          (service.name === "Single Married Vivah Panjiyan"
+            ? "\nPrevious marriage: " + (req.body.previous_marriage_person === "husband" ? "Husband" : "Wife")
+            : service.name === "Dual Married Vivah Panjiyan"
+              ? "\nPrevious marriage: Both husband and wife"
+              : "");
 
       } else {
         if (

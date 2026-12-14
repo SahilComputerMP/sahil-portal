@@ -382,6 +382,21 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <input type="date" name="wife_dob" class="form-control" required>
                     </div>
 
+                    <% if (service.name === "Single Married Vivah Panjiyan") { %>
+                      <div class="mb-3">
+                        <label class="form-label">पहले विवाह किसका हुआ था? *</label>
+                        <select name="previous_marriage_person" class="form-select" required>
+                          <option value="">विकल्प चुनें</option>
+                          <option value="husband">पति का</option>
+                          <option value="wife">पत्नी का</option>
+                        </select>
+                      </div>
+                    <% } else if (service.name === "Dual Married Vivah Panjiyan") { %>
+                      <div class="alert alert-info mb-3">
+                        इस सेवा में पति और पत्नी, दोनों के पहले विवाह होने की जानकारी दर्ज होगी।
+                      </div>
+                    <% } %>
+
                     <div class="mb-3">
                       <label class="form-label">संपर्क मोबाइल नंबर *</label>
                       <input type="tel" name="customer_mobile" class="form-control"
