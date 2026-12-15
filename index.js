@@ -701,7 +701,8 @@ app.get("/retailer/dashboard", async (req, res) => {
       .from("wallet_transactions")
       .select("id,amount,type,payment_method,reference,status,admin_note,created_at,processed_at")
       .eq("retailer_id", req.session.user.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(20);
 
     if (txError) {
       console.error("WALLET HISTORY ERROR:", txError);

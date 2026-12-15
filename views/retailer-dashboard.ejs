@@ -692,7 +692,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                 </tr>
               </thead>
               <tbody>
-                <% transactions.forEach(function(tx) {
+                <% transactions.forEach(function(tx, txIndex) {
                   var ref = tx.reference || "";
                   var orderId = ref.startsWith("SERVICE-") ? ref.slice(8) : (ref.startsWith("REFUND-") ? ref.slice(7) : "");
                   var relatedOrder = (orders || []).find(function(o) { return o.id === orderId; });
@@ -701,8 +701,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                   var txDate = (tx.status === "approved" && tx.processed_at) ? tx.processed_at : tx.created_at;
                   var detail = relatedOrder ? relatedOrder.service_name : (tx.admin_note || ref || tx.payment_method || "-");
                 %>
-                  <tr>
-                    <td><%= String(tx.id).slice(0, 8) %></td>
+                  <tr data-wallet-row="<%= txIndex %>" <%= txIndex >= 9 ? "hidden" : "" %>><td><%= String(tx.id).slice(0, 8) %></td>
                     <td><%= detail %></td>
                     <td class="text-nowrap fw-semibold <%= isDebit ? 'text-danger' : (isCredit ? 'text-success' : '') %>">
                       <%= isDebit ? '-' : (isCredit ? '+' : '') %>₹<%= Number(tx.amount).toFixed(2) %>
@@ -734,10 +733,30 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                 <% }); %>
               </tbody>
             </table>
+            <% if (transactions.length > 9) { %>
+              <div class="text-center mt-2">
+                <button type="button" id="walletLoadMore" class="btn btn-sm btn-outline-primary">Load More / और देखें</button>
+              </div>
+            <% } %>
           </div>
         <% } %>
       </div>
     </div>
+<script>
+(function () {
+  const rows = Array.from(document.querySelectorAll("[data-wallet-row]"));
+  const button = document.getElementById("walletLoadMore");
+  let visible = 9;
+  if (!button) return;
+  button.addEventListener("click", function () {
+    visible = Math.min(visible + 9, 20);
+    rows.forEach(function (row, index) {
+      if (index < visible) row.hidden = false;
+    });
+    if (visible >= Math.min(rows.length, 20)) button.hidden = true;
+  });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
