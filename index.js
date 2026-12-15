@@ -887,7 +887,7 @@ app.post("/admin/service-orders/:id/result", upload.array("result_files", 6), as
       if (storageError) throw storageError;
 
       uploadedPaths.push(path);
-      files.push({ path, name: file.originalname });
+      files.push({ path, name: file.originalname, downloaded_at: null });
     }
 
     if (files.length > 6) throw new Error("एक Order में अधिकतम 6 Result Files रख सकते हैं।");
@@ -937,9 +937,15 @@ app.get("/service-orders/:orderId/result/:fileIndex", async (req, res) => {
       return res.status(403).send("आपको इस Result की अनुमति नहीं है।");
     }
 
-    let files = Array.isArray(order.result_files) ? order.result_files : [];
-    if (!files.length && order.result_file_path) {
-      files = [{ path: order.result_file_path, name: order.result_file_name || "Result File" }];
+    let files = Array.isArray(order.result_files) ? [...order.result_files] : [];
+    if (
+      order.result_file_path &&
+      !files.some(file => file && file.path === order.result_file_path)
+    ) {
+      files.push({
+        path: order.result_file_path,
+        name: order.result_file_name || "Result File"
+      });
     }
 
     const index = Number(req.params.fileIndex);
@@ -954,14 +960,22 @@ app.get("/service-orders/:orderId/result/:fileIndex", async (req, res) => {
     if (signedError || !data) { console.error("RESULT FILE UNAVAILABLE:", signedError); return res.status(404).send("यह Result फाइल अब उपलब्ध नहीं है। कृपया Admin से संपर्क करें।"); }
 
     if (req.session.user.role === "retailer") {
-      const { error: timeError } = await supabaseAdmin
-        .from("service_orders")
-        .update({ first_downloaded_at: new Date().toISOString() })
-        .eq("id", req.params.orderId)
-        .is("first_downloaded_at", null);
+      const selectedFile = files[index];
 
-      console.log("FIRST DOWNLOAD TIME UPDATE:", timeError || "No error");
-      if (timeError) throw timeError;
+      if (!selectedFile.downloaded_at) {
+        const updatedFiles = [...files];
+        updatedFiles[index] = {
+          ...selectedFile,
+          downloaded_at: new Date().toISOString()
+        };
+
+        const { error: timeError } = await supabaseAdmin
+          .from("service_orders")
+          .update({ result_files: updatedFiles })
+          .eq("id", req.params.orderId);
+
+        if (timeError) throw timeError;
+      }
     }
 
     return res.redirect(data.signedUrl);
@@ -980,7 +994,7 @@ app.get("/service-orders/:orderId/result", async (req, res) => {
   try {
     const { data: order, error } = await supabaseAdmin
       .from("service_orders")
-      .select("retailer_id,result_file_path")
+      .select("retailer_id,result_file_path,result_file_name,result_files,first_downloaded_at")
       .eq("id", req.params.orderId)
       .single();
 
@@ -999,11 +1013,40 @@ app.get("/service-orders/:orderId/result", async (req, res) => {
     if (signedError || !data) { console.error("RESULT FILE UNAVAILABLE:", signedError); return res.status(404).send("यह Result फाइल अब उपलब्ध नहीं है। कृपया Admin से संपर्क करें।"); }
 
     if (req.session.user.role === "retailer") {
+      const downloadedAt = new Date().toISOString();
+      const updatedFiles = Array.isArray(order.result_files)
+        ? [...order.result_files]
+        : [];
+
+      let fileIndex = updatedFiles.findIndex(
+        file => file && file.path === order.result_file_path
+      );
+
+      if (fileIndex === -1) {
+        updatedFiles.push({
+          path: order.result_file_path,
+          name: order.result_file_name || "Result File",
+          downloaded_at: downloadedAt
+        });
+      } else if (!updatedFiles[fileIndex].downloaded_at) {
+        updatedFiles[fileIndex] = {
+          ...updatedFiles[fileIndex],
+          downloaded_at: downloadedAt
+        };
+      }
+
+      const firstDownloadedAt =
+        order.first_downloaded_at ||
+        (fileIndex !== -1 && updatedFiles[fileIndex].downloaded_at) ||
+        downloadedAt;
+
       const { error: timeError } = await supabaseAdmin
         .from("service_orders")
-        .update({ first_downloaded_at: new Date().toISOString() })
-        .eq("id", req.params.orderId)
-        .is("first_downloaded_at", null);
+        .update({
+          result_files: updatedFiles,
+          first_downloaded_at: firstDownloadedAt
+        })
+        .eq("id", req.params.orderId);
 
       if (timeError) throw timeError;
     }
