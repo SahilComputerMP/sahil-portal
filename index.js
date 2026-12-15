@@ -699,7 +699,7 @@ app.get("/retailer/dashboard", async (req, res) => {
 
     const { data: transactions, error: txError } = await userClient
       .from("wallet_transactions")
-      .select("id,amount,payment_method,reference,status,created_at")
+      .select("id,amount,type,payment_method,reference,status,admin_note,created_at,processed_at")
       .eq("retailer_id", req.session.user.id)
       .order("created_at", { ascending: false });
 
