@@ -173,6 +173,8 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                     <i class="bi bi-person-vcard"></i>
                   <% } else if (service.name.toLowerCase().includes("aadhaar") || service.name.toLowerCase().includes("aadhar")) { %>
                     <i class="bi bi-fingerprint"></i>
+                  <% } else if (service.name.toLowerCase().includes("ayushman") && service.name.toLowerCase().includes("delete")) { %>
+                    <i class="bi bi-trash-fill text-danger"></i>
                   <% } else if (service.name.toLowerCase().includes("ayushman")) { %>
                     <i class="bi bi-heart-pulse"></i>
                   <% } else if (service.name.toLowerCase().includes("print") || service.name.toLowerCase().includes("pdf")) { %>
@@ -500,6 +502,28 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <small class="text-muted">दोनों दस्तावेज स्पष्ट और पढ़ने योग्य होने चाहिए। प्रत्येक फाइल अधिकतम 10 MB।</small>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Ayushman Card Approval Order करें – ₹250</button>
+                  <% } else if (service.name === "Ayushman Card Delete") { %>
+                    <div class="alert alert-warning">
+                      Ayushman Card Delete अनुरोध के लिए लाभार्थी की सहमति आवश्यक है। कार्रवाई अधिकृत सरकारी प्रक्रिया पर निर्भर करेगी।
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control" placeholder="ग्राहक का पूरा नाम" maxlength="100" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">ग्राहक का मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control" placeholder="10 अंकों का मोबाइल नंबर" pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">1. Active Ayushman Card का साफ Screenshot *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">2. आधार कार्ड की साफ फोटो *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                      <small class="text-muted">दोनों दस्तावेज स्पष्ट और पढ़ने योग्य होने चाहिए। प्रत्येक फाइल अधिकतम 10 MB।</small>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Ayushman Card Delete Order करें – ₹300</button>
                   <% } else { %>
 
                     <div class="mb-2">

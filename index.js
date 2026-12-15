@@ -434,6 +434,16 @@ app.post(
           return res.redirect("/retailer/dashboard?order=details-error");
         }
         customerDetails = "Expected processing time: 10 minutes to 1 hour";
+      } else if (service.name === "Ayushman Card Delete") {
+        if (
+          !customerName ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          files.length !== 2 ||
+          files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.mimetype))
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+        customerDetails = "Ayushman Card deletion request. Subject to beneficiary consent and authorized government process.";
       } else if (service.name.includes("PAN Card New Apply Without OTP")) {
         const fatherName = (req.body.father_name || "").trim();
         const dob = (req.body.date_of_birth || "").trim();
@@ -630,6 +640,8 @@ app.post(
           path,
           name: service.name === "Ayushman Card Approval"
             ? `${fileIndex === 0 ? "Pending Ayushman Status Screenshot" : "Aadhaar Card Photo"} - ${file.originalname}`
+            : service.name === "Ayushman Card Delete"
+              ? `${fileIndex === 0 ? "Active Ayushman Card Screenshot" : "Aadhaar Card Photo"} - ${file.originalname}`
             : ["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)
             ? `${fileIndex === 0 ? "Husband KYC" : "Wife KYC"} - ${file.originalname}`
             : service.name.includes("PAN Card New Apply Without OTP")
