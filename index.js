@@ -280,7 +280,7 @@ app.get("/retailer/reset-password", (req, res) => {
   });
 });
 
-// Retailer Add Money Request with UTR and Payment Screenshot
+// Retailer Add Money Request with Payment Screenshot
 app.post(
   "/retailer/wallet/request",
   (req, res, next) => {
@@ -297,11 +297,9 @@ app.post(
   },
   async (req, res) => {
     const amount = Number(req.body.amount);
-    const reference = String(req.body.utr || "").trim();
-    const file = req.file;
+        const file = req.file;
 
-    if (!Number.isFinite(amount) || amount < 1 || amount > 100000 ||
-        !/^[A-Za-z0-9-]{6,35}$/.test(reference) || !file) {
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100000 || !file) {
       return res.redirect("/retailer/dashboard?wallet=invalid");
     }
 
@@ -339,7 +337,7 @@ app.post(
           type: "add_money",
           status: "pending",
           payment_method: "Paytm QR",
-          reference,
+          reference: "Paytm QR Payment",
           payment_proof_path: uploadedPath
         });
 

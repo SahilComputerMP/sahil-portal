@@ -648,10 +648,6 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
             <input type="number" name="amount" class="form-control" min="1" max="100000" step="0.01" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">UPI Transaction ID / UTR *</label>
-            <input type="text" name="utr" class="form-control" minlength="6" maxlength="35" required placeholder="UTR नंबर भरें">
-          </div>
-          <div class="mb-3">
             <label class="form-label">Payment Screenshot *</label>
             <input type="file" name="payment_screenshot" class="form-control" accept="image/jpeg,image/png,image/webp" required>
             <small class="text-muted">JPG, PNG या WEBP; अधिकतम 5 MB।</small>
@@ -669,7 +665,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
     <% } else if (walletMessage === "error") { %>
       <div class="alert alert-danger mt-3">Request जमा नहीं हुई। कृपया दोबारा कोशिश करें।</div>
     <% } else if (walletMessage === "invalid") { %>
-      <div class="alert alert-warning mt-3">कृपया सही रकम, UTR और Payment Screenshot भरें।</div>
+      <div class="alert alert-warning mt-3">कृपया सही रकम और Payment Screenshot भरें।</div>
     <% } else if (walletMessage === "upload-error") { %>
       <div class="alert alert-warning mt-3">केवल JPG, PNG या WEBP Screenshot अपलोड करें। अधिकतम 5 MB।</div>
     <% } %>
@@ -684,7 +680,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
             <div class="border rounded p-3 mb-2">
               <p><b>रकम:</b> ₹<%= Number(tx.amount).toFixed(2) %></p>
               <p><b>Payment:</b> <%= tx.payment_method || "-" %></p>
-              <p><b>Transaction ID:</b> <%= tx.reference || "-" %></p>
+              <p><b>भुगतान विवरण:</b> <%= tx.reference || "-" %></p>
               <p><b>Status:</b>
                 <% if (tx.status === "approved") { %>
                   <span class="badge bg-success">Approved</span>
