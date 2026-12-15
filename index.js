@@ -424,7 +424,17 @@ app.post(
       let customerMobile = (req.body.customer_mobile || "").trim();
       let customerDetails = (req.body.customer_details || "").trim();
 
-      if (service.name.includes("PAN Card New Apply Without OTP")) {
+      if (service.name === "Ayushman Card Approval") {
+        if (
+          !customerName ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          files.length !== 2 ||
+          files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.mimetype))
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+        customerDetails = "Expected processing time: 10 minutes to 1 hour";
+      } else if (service.name.includes("PAN Card New Apply Without OTP")) {
         const fatherName = (req.body.father_name || "").trim();
         const dob = (req.body.date_of_birth || "").trim();
         const extraDetails = (req.body.customer_details || "").trim();
@@ -618,7 +628,9 @@ app.post(
         uploadedPaths.push(path);
         documents.push({
           path,
-          name: ["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)
+          name: service.name === "Ayushman Card Approval"
+            ? `${fileIndex === 0 ? "Pending Ayushman Status Screenshot" : "Aadhaar Card Photo"} - ${file.originalname}`
+            : ["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)
             ? `${fileIndex === 0 ? "Husband KYC" : "Wife KYC"} - ${file.originalname}`
             : service.name.includes("PAN Card New Apply Without OTP")
               ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`

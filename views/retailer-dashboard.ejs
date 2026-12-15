@@ -478,6 +478,28 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <%= service.name === "विवाह पंजीयन" ? "विवाह पंजीयन" : service.name %> Order करें
                     </button>
 
+                  <% } else if (service.name === "Ayushman Card Approval") { %>
+                    <div class="alert alert-info">
+                      <b>प्रोसेसिंग समय:</b> 10 मिनट से 1 घंटे तक। समय दस्तावेज़ों और पात्रता सत्यापन पर निर्भर करेगा।
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control" placeholder="ग्राहक का पूरा नाम" maxlength="100" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">ग्राहक का मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control" placeholder="10 अंकों का मोबाइल नंबर" pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">1. पेंडिंग आयुष्मान आवेदन / Status का साफ Screenshot *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">2. आधार कार्ड की साफ फोटो *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                      <small class="text-muted">दोनों दस्तावेज स्पष्ट और पढ़ने योग्य होने चाहिए। प्रत्येक फाइल अधिकतम 10 MB।</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Ayushman Card Approval Order करें – ₹250</button>
                   <% } else { %>
 
                     <div class="mb-2">
