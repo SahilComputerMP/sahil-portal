@@ -1,0 +1,50 @@
+<% if (!orders || orders.length === 0) { %>
+  <div class="text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size:42px"></i>
+    <p class="text-muted mt-2 mb-0">अभी कोई Service Order नहीं है।</p>
+  </div>
+<% } else { %>
+  <% orders.forEach(function(order) { %>
+    <div class="border rounded-3 p-3 mb-3 bg-white">
+      <p class="mb-2"><b>Service:</b> <%= order.service_name %></p>
+      <p class="mb-2"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
+      <p class="mb-2"><b>Order ID:</b> <span class="small"><%= order.id %></span></p>
+      <p class="mb-2"><b>Status:</b>
+        <% if (order.status === "completed") { %>
+          <span class="badge bg-success">Completed</span>
+        <% } else if (order.status === "rejected") { %>
+          <span class="badge bg-danger">Rejected</span>
+        <% } else { %>
+          <span class="badge bg-warning text-dark">Pending</span>
+        <% } %>
+      </p>
+      <% if (order.service_result_text) { %>
+        <div class="alert alert-info mt-2 mb-2">
+          <b>Admin Result / Message:</b>
+          <p class="mb-0"><%= order.service_result_text %></p>
+        </div>
+      <% } %>
+      <%
+        let resultFiles = Array.isArray(order.result_files) ? order.result_files : [];
+        if (order.result_file_path && !resultFiles.some(f => f.path === order.result_file_path)) {
+          resultFiles.push({ path: order.result_file_path, name: order.result_file_name || "पुरानी Result File" });
+        }
+      %>
+      <% if (resultFiles.length > 0) { %>
+        <p class="mb-2"><b>Result Files:</b></p>
+        <% resultFiles.forEach((file, index) => { %>
+          <a class="btn btn-success btn-sm mb-2"
+             href="/service-orders/<%= order.id %>/result/<%= index %>"
+             target="_blank">
+            <i class="bi bi-download"></i>
+            <%= file.name || ("Result File " + (index + 1)) %>
+          </a>
+        <% }); %>
+      <% } %>
+      <% if (order.admin_note) { %>
+        <p class="mb-2"><b>Admin Note:</b> <%= order.admin_note %></p>
+      <% } %>
+      <small class="text-muted"><%= new Date(order.created_at).toLocaleString("en-IN") %></small>
+    </div>
+  <% }); %>
+<% } %>

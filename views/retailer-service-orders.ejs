@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Service Orders - Sahil Computer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body{background:#f1f5fb;color:#172b4d;font-family:Arial,sans-serif}
+    .navbar{background:linear-gradient(120deg,#052d70,#0879dc)}
+    .container{max-width:900px}
+    .card{border:0;border-radius:16px;box-shadow:0 5px 20px #18365b12}
+    .btn{border-radius:10px;font-weight:600}
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="navbar-brand fw-bold mb-0">SAHIL COMPUTER</span>
+      <a href="/retailer/dashboard" class="btn btn-light btn-sm">Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h4 class="fw-bold mb-1">My Service Orders</h4>
+        <p class="text-muted small mb-3">अपने सभी Service Orders और उनका Status यहाँ देखें।</p>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button type="button" id="refreshOrders" class="btn btn-primary btn-sm">
+            <i class="bi bi-arrow-clockwise"></i> Refresh Orders
+          </button>
+          <a href="/retailer/dashboard#availableServices" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-plus-circle"></i> नई Service लें
+          </a>
+          <span id="ordersUpdated" class="small text-muted"></span>
+        </div>
+        <div id="ordersError" class="alert alert-danger mt-3 mb-0" hidden></div>
+      </div>
+    </div>
+
+    <div id="serviceOrdersList">
+      <%- include("partials/retailer-service-orders-list", { orders: orders }) %>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const button = document.getElementById("refreshOrders");
+      const list = document.getElementById("serviceOrdersList");
+      const errorBox = document.getElementById("ordersError");
+      const updated = document.getElementById("ordersUpdated");
+
+      button.addEventListener("click", async function () {
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Loading...';
+        errorBox.hidden = true;
+
+        try {
+          const response = await fetch("/retailer/service-orders/refresh", {
+            headers: { "Accept": "text/html" },
+            credentials: "same-origin"
+          });
+
+          if (!response.ok) throw new Error("Orders load failed");
+
+          const html = await response.text();
+          list.innerHTML = html;
+          updated.textContent = "Updated: " + new Date().toLocaleTimeString("en-IN");
+        } catch (error) {
+          errorBox.textContent = "ऑर्डर अपडेट नहीं हो पाए। कृपया दोबारा कोशिश करें।";
+          errorBox.hidden = false;
+        } finally {
+          button.disabled = false;
+          button.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh Orders';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

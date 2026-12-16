@@ -742,6 +742,58 @@ app.get("/retailer/dashboard", async (req, res) => {
   }
 });
 
+// Retailer Service Orders Page
+app.get("/retailer/service-orders", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "retailer") {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+    const { data: orders, error } = await userClient
+      .from("service_orders")
+      .select("id,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
+      .eq("retailer_id", req.session.user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("RETAILER ORDERS PAGE ERROR:", error);
+      return res.status(500).send("Service Orders लोड नहीं हो पाए।");
+    }
+
+    res.render("retailer-service-orders", { orders: orders || [] });
+  } catch (err) {
+    console.error("RETAILER ORDERS PAGE ERROR:", err);
+    res.status(500).send("Service Orders खोलने में समस्या हुई।");
+  }
+});
+
+// Refresh only the retailer's order list
+app.get("/retailer/service-orders/refresh", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "retailer") {
+    return res.status(401).send("कृपया दोबारा Login करें।");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+    const { data: orders, error } = await userClient
+      .from("service_orders")
+      .select("id,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
+      .eq("retailer_id", req.session.user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("RETAILER ORDERS REFRESH ERROR:", error);
+      return res.status(500).send("Orders refresh नहीं हो पाए।");
+    }
+
+    res.render("partials/retailer-service-orders-list", { orders: orders || [] });
+  } catch (err) {
+    console.error("RETAILER ORDERS REFRESH ERROR:", err);
+    res.status(500).send("Orders refresh में समस्या हुई।");
+  }
+});
+
 app.post("/retailer/logout", (req, res) => {
   req.session.destroy(() => {
     res.redirect("/retailer/login");

@@ -111,6 +111,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
         </div>
         <div class="d-flex flex-wrap gap-2 mt-3">
           <a href="#availableServices" class="btn btn-light btn-sm fw-bold">सभी सेवाएँ</a>
+          <a href="/retailer/service-orders" class="btn btn-warning btn-sm fw-bold"><i class="bi bi-receipt"></i> My Service Orders</a>
           <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#walletModal">Add Money</button>
           <a href="https://wa.me/919691743844" target="_blank" class="btn btn-success btn-sm">WhatsApp सहायता</a>
         </div>
@@ -566,61 +567,6 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
           </div>
         <% }); %>
       <% } %>
-    </div>
-
-    <div class="card shadow-sm mt-4 mb-4">
-      <div class="card-body">
-        <h5>My Service Orders</h5>
-        <% if (!orders || orders.length === 0) { %>
-          <p class="text-muted mb-0">अभी कोई Service Order नहीं है।</p>
-        <% } else { %>
-          <% orders.forEach(function(order) { %>
-            <div class="border rounded p-3 mb-2">
-              <p><b>Service:</b> <%= order.service_name %></p>
-              <p><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
-              <p><b>Order ID:</b> <%= order.id %></p>
-              <p><b>Status:</b>
-                <% if (order.status === "completed") { %>
-                  <span class="badge bg-success">Completed</span>
-                <% } else if (order.status === "rejected") { %>
-                  <span class="badge bg-danger">Rejected</span>
-                <% } else { %>
-                  <span class="badge bg-warning text-dark">Pending</span>
-                <% } %>
-              </p>
-              <% if (order.service_result_text) { %>
-                <div class="alert alert-info mt-2">
-                  <b>Admin Result / Message:</b>
-                  <p class="mb-0"><%= order.service_result_text %></p>
-                </div>
-              <% } %>
-
-              <%
-                let resultFiles = Array.isArray(order.result_files) ? order.result_files : [];
-                if (order.result_file_path && !resultFiles.some(f => f.path === order.result_file_path)) {
-                  resultFiles.push({ path: order.result_file_path, name: order.result_file_name || "पुरानी Result File" });
-                }
-              %>
-              <% if (resultFiles.length > 0) { %>
-                <p class="mb-2"><b>Result Files:</b></p>
-                <% resultFiles.forEach((file, index) => { %>
-                  <a class="btn btn-success btn-sm mb-2"
-                     href="/service-orders/<%= order.id %>/result/<%= index %>"
-                     target="_blank">
-                    <i class="bi bi-download"></i>
-                    <%= file.name || ("Result File " + (index + 1)) %>
-                  </a>
-                <% }); %>
-              <% } %>
-
-              <% if (order.admin_note) { %>
-                <p><b>Admin Note:</b> <%= order.admin_note %></p>
-              <% } %>
-              <small class="text-muted"><%= new Date(order.created_at).toLocaleString("en-IN") %></small>
-            </div>
-          <% }); %>
-        <% } %>
-      </div>
     </div>
 
     <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">
