@@ -47,7 +47,10 @@
               <span>Rejected: <strong><%= dashboardRetailerRejected %></strong></span>
             </div>
           </div>
-          <a href="/admin/retailers" class="btn btn-light fw-bold px-4 py-2">Manage Retailers →</a>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="/admin/retailers" class="btn btn-light fw-bold px-4 py-2">Manage Retailers →</a>
+            <a href="/admin/wallet-requests" class="btn btn-warning fw-bold px-4 py-2">Wallet Management →</a>
+          </div>
         </div>
       </div>
     </div>
@@ -217,46 +220,7 @@
       </div>
     </div>
 
-    <h4 class="mt-5 mb-3">Wallet Add Money Requests</h4>
-
-    <% if (!walletRequests || walletRequests.length === 0) { %>
-      <div class="alert alert-info">अभी कोई Wallet Request नहीं है।</div>
-    <% } %>
-
-    <% (walletRequests || []).forEach(function(tx) { %>
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h5><%= tx.retailer ? (tx.retailer.shop_name || "दुकान का नाम नहीं") : "Retailer" %></h5>
-          <p><b>नाम:</b> <%= tx.retailer ? tx.retailer.full_name : "-" %></p>
-          <p><b>मोबाइल:</b> <%= tx.retailer ? tx.retailer.mobile : "-" %></p>
-          <p><b>Retailer ID:</b> <%= tx.retailer ? (tx.retailer.retailer_id || "-") : "-" %></p>
-          <p><b>रकम:</b> ₹<%= Number(tx.amount).toFixed(2) %></p>
-          <p><b>Payment Method:</b> <%= tx.payment_method || "-" %></p>
-          <p><b>भुगतान विवरण:</b> <%= tx.reference || "-" %></p>
-          <% if (tx.payment_proof_path) { %>
-            <p><b>Payment Screenshot:</b>
-              <a href="/admin/wallet/<%= tx.id %>/payment-proof" target="_blank" rel="noopener">Screenshot देखें</a>
-            </p>
-          <% } else { %>
-            <p class="text-danger"><b>Screenshot:</b> उपलब्ध नहीं</p>
-          <% } %>
-          <p><b>Status:</b> <%= tx.status %></p>
-
-          <% if (tx.status === "pending") { %>
-            <form method="POST" action="/admin/wallet/<%= tx.id %>/process" class="d-inline">
-              <input type="hidden" name="status" value="approved">
-              <button class="btn btn-success btn-sm">Approve</button>
-            </form>
-            <form method="POST" action="/admin/wallet/<%= tx.id %>/process" class="d-inline">
-              <input type="hidden" name="status" value="rejected">
-              <button class="btn btn-danger btn-sm">Reject</button>
-            </form>
-          <% } %>
-        </div>
-      </div>
-    <% }); %>
   </div>
-
 
   <div class="container mb-5">
     <hr class="my-4">

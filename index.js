@@ -1283,6 +1283,54 @@ app.get("/admin/retailers", async (req, res) => {
   }
 });
 
+
+// Separate Wallet Management Page
+app.get("/admin/wallet-requests", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  try {
+    const { data: walletRequests, error: walletError } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("id,retailer_id,amount,payment_method,reference,payment_proof_path,status,created_at")
+      .eq("type", "add_money")
+      .order("created_at", { ascending: true });
+
+    if (walletError) throw walletError;
+
+    const retailerIds = [...new Set((walletRequests || []).map(tx => tx.retailer_id))];
+    let walletProfiles = [];
+
+    if (retailerIds.length > 0) {
+      const { data, error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .select("id,full_name,mobile,shop_name,retailer_id")
+        .in("id", retailerIds);
+
+      if (profileError) throw profileError;
+      walletProfiles = data || [];
+    }
+
+    const profileMap = Object.fromEntries(
+      walletProfiles.map(profile => [profile.id, profile])
+    );
+
+    const requestsWithRetailers = (walletRequests || []).map(tx => ({
+      ...tx,
+      retailer: profileMap[tx.retailer_id] || null
+    }));
+
+    res.render("admin-wallet-requests", {
+      walletRequests: requestsWithRetailers,
+      message: req.query.wallet || null
+    });
+  } catch (err) {
+    console.error("ADMIN WALLET REQUESTS ERROR:", err);
+    res.status(500).send("Wallet Management जानकारी लोड नहीं हो पाई।");
+  }
+});
+
 // Approve / Reject Retailer
 app.post("/admin/retailers/:id/status", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
@@ -1340,6 +1388,9 @@ app.post("/admin/wallet/:id/process", async (req, res) => {
 
     if (error) throw error;
 
+    if (req.query.return === "wallet") {
+      return res.redirect("/admin/wallet-requests?wallet=" + status);
+    }
     return res.redirect("/admin?wallet=" + status);
   } catch (err) {
     console.error("WALLET PROCESS ERROR:", err);

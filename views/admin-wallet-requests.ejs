@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet Management - Sahil Computer</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f4f6fa}
+.table{font-size:.82rem;white-space:nowrap}
+.table th,.table td{padding:.55rem .6rem;vertical-align:middle}
+.table thead th{background:#edf2f8}
+.small-muted{font-size:.76rem;color:#6c757d}
+.action-form{display:inline-block;margin:1px}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-primary">
+<div class="container-fluid px-3">
+<span class="navbar-brand">SAHIL COMPUTER ADMIN</span>
+<div class="d-flex gap-2">
+<a href="/admin" class="btn btn-light btn-sm">Dashboard</a>
+<a href="/admin/wallet-requests" class="btn btn-outline-light btn-sm">Refresh</a>
+</div>
+</div>
+</nav>
+
+<main class="container-fluid px-3 px-md-4 py-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div>
+<h4 class="mb-1">Wallet Management</h4>
+<div class="small-muted">सबसे पुरानी रिक्वेस्ट पहले</div>
+</div>
+<span class="badge text-bg-primary">कुल Requests: <%= walletRequests.length %></span>
+</div>
+
+<% if(message==="approved"){ %>
+<div class="alert alert-success py-2">Wallet Request Approve हो गई।</div>
+<% } else if(message==="rejected"){ %>
+<div class="alert alert-warning py-2">Wallet Request Reject हो गई।</div>
+<% } %>
+
+<div class="row g-2 mb-3">
+<div class="col-12 col-md-8">
+<input id="walletSearch" type="search" class="form-control form-control-sm" placeholder="दुकान, नाम, मोबाइल, Retailer ID या Reference खोजें...">
+</div>
+<div class="col-12 col-md-4">
+<select id="walletStatus" class="form-select form-select-sm">
+<option value="all">सभी Status</option>
+<option value="pending">Pending</option>
+<option value="approved">Approved</option>
+<option value="rejected">Rejected</option>
+</select>
+</div>
+</div>
+
+<div class="card border-0 shadow-sm">
+<div class="table-responsive">
+<table class="table table-hover table-sm mb-0" id="walletTable">
+<thead>
+<tr>
+<th>#</th><th>Retailer / दुकान</th><th>मोबाइल / ID</th>
+<th>रकम</th><th>Payment</th><th>Reference</th>
+<th>Screenshot</th><th>Request Date</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody>
+<% walletRequests.forEach(function(tx,index){
+const retailer=tx.retailer||{};
+const searchText=[retailer.shop_name,retailer.full_name,retailer.mobile,retailer.retailer_id,tx.reference].join(" ").toLowerCase();
+%>
+<tr data-search="<%= searchText %>" data-status="<%= tx.status %>">
+<td><%= index+1 %></td>
+<td><strong><%= retailer.shop_name||"दुकान का नाम नहीं" %></strong><div class="small-muted"><%= retailer.full_name||"-" %></div></td>
+<td><%= retailer.mobile||"-" %><div class="small-muted"><%= retailer.retailer_id||"-" %></div></td>
+<td class="fw-bold">₹<%= Number(tx.amount||0).toFixed(2) %></td>
+<td><%= tx.payment_method||"-" %></td>
+<td><%= tx.reference||"-" %></td>
+<td>
+<% if(tx.payment_proof_path){ %>
+<a href="/admin/wallet/<%= tx.id %>/payment-proof" target="_blank" rel="noopener">देखें</a>
+<% }else{ %><span class="text-muted">नहीं</span><% } %>
+</td>
+<td><%= tx.created_at?new Date(tx.created_at).toLocaleString("en-IN"):"-" %></td>
+<td>
+<% if(tx.status==="pending"){ %><span class="badge text-bg-warning">Pending</span>
+<% }else if(tx.status==="approved"){ %><span class="badge text-bg-success">Approved</span>
+<% }else{ %><span class="badge text-bg-danger">Rejected</span><% } %>
+</td>
+<td>
+<% if(tx.status==="pending"){ %>
+<form method="POST" action="/admin/wallet/<%= tx.id %>/process?return=wallet" class="action-form">
+<input type="hidden" name="status" value="approved">
+<button class="btn btn-success btn-sm py-0">Approve</button>
+</form>
+<form method="POST" action="/admin/wallet/<%= tx.id %>/process?return=wallet" class="action-form">
+<input type="hidden" name="status" value="rejected">
+<button class="btn btn-danger btn-sm py-0">Reject</button>
+</form>
+<% }else{ %><span class="text-muted">—</span><% } %>
+</td>
+</tr>
+<% }); %>
+<% if(walletRequests.length===0){ %>
+<tr><td colspan="10" class="text-center text-muted py-4">अभी कोई Wallet Request नहीं है।</td></tr>
+<% } %>
+</tbody>
+</table>
+</div>
+<div id="walletNoMatch" class="text-center text-muted py-3 d-none">कोई मिलती-जुलती Request नहीं मिली।</div>
+</div>
+</main>
+
+<script>
+const searchInput=document.getElementById("walletSearch");
+const statusSelect=document.getElementById("walletStatus");
+const walletRows=Array.from(document.querySelectorAll("#walletTable tbody tr[data-status]"));
+const noMatch=document.getElementById("walletNoMatch");
+function filterWalletRows(){
+const term=searchInput.value.trim().toLowerCase();
+const status=statusSelect.value;
+let visible=0;
+walletRows.forEach(row=>{
+const matchText=(row.dataset.search||"").includes(term);
+const matchStatus=status==="all"||row.dataset.status===status;
+row.classList.toggle("d-none",!(matchText&&matchStatus));
+if(matchText&&matchStatus)visible++;
+});
+noMatch.classList.toggle("d-none",visible!==0||walletRows.length===0);
+}
+searchInput.addEventListener("input",filterWalletRows);
+statusSelect.addEventListener("change",filterWalletRows);
+</script>
+</body>
+</html>
