@@ -206,68 +206,117 @@
       <div class="alert alert-info">अभी कोई Service नहीं जोड़ी गई है।</div>
     <% } %>
 
-    <div class="card shadow-sm mb-4">
-      <div class="card-body">
-        <h5>नई Service जोड़ें</h5>
-        <form method="POST" action="/admin/services">
-          <div class="mb-3">
-            <label class="form-label">Service का नाम</label>
-            <input type="text" name="name" class="form-control" required placeholder="जैसे PAN Card">
+    <div id="serviceManagement">
+      <style>
+        #serviceManagement .service-grid {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 10px;
+        }
+        #serviceManagement .service-card { min-width: 0; }
+        #serviceManagement .service-card .card-body { padding: 10px; }
+        #serviceManagement .service-card h6 {
+          font-size: 13px;
+          overflow-wrap: anywhere;
+          line-height: 1.4;
+        }
+        #serviceManagement .service-price {
+          font-size: 14px;
+          font-weight: 700;
+          margin: 7px 0;
+        }
+        #serviceManagement summary {
+          cursor: pointer;
+          font-size: 13px;
+          font-weight: 600;
+          color: #0d6efd;
+        }
+        #serviceManagement summary.btn-primary {
+          color: #fff;
+        }
+        #serviceManagement details[open] summary { margin-bottom: 10px; }
+        @media (max-width: 1199px) {
+          #serviceManagement .service-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        @media (max-width: 991px) {
+          #serviceManagement .service-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 767px) {
+          #serviceManagement .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 380px) {
+          #serviceManagement .service-grid { grid-template-columns: 1fr; }
+        }
+      </style>
+
+      <details class="mb-3">
+        <summary class="btn btn-primary btn-sm d-inline-block">+ नई Service जोड़ें</summary>
+        <div class="card shadow-sm mt-2">
+          <div class="card-body">
+            <form method="POST" action="/admin/services">
+              <div class="mb-3">
+                <label class="form-label">Service का नाम</label>
+                <input type="text" name="name" class="form-control" required placeholder="जैसे PAN Card">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">जानकारी</label>
+                <textarea name="description" class="form-control" rows="2" placeholder="Service की जानकारी"></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Retailer Price (₹)</label>
+                <input type="number" name="price" class="form-control" min="0.01" step="0.01" required placeholder="जैसे 50">
+              </div>
+              <button class="btn btn-primary">Add Service</button>
+            </form>
           </div>
-          <div class="mb-3">
-            <label class="form-label">जानकारी</label>
-            <textarea name="description" class="form-control" rows="2" placeholder="Service की जानकारी"></textarea>
+        </div>
+      </details>
+
+      <h5 class="mb-3">सभी Services</h5>
+      <div class="service-grid">
+        <% services.forEach(function(service) { %>
+          <div class="card shadow-sm service-card">
+            <div class="card-body">
+              <h6 class="mb-1"><%= service.name %></h6>
+              <div class="service-price">₹<%= Number(service.price).toFixed(2) %></div>
+              <% if (service.is_active) { %>
+                <span class="badge bg-success">Active</span>
+              <% } else { %>
+                <span class="badge bg-danger">Inactive</span>
+              <% } %>
+
+              <details class="mt-2">
+                <summary>Manage / Edit</summary>
+                <form method="POST" action="/admin/services/<%= service.id %>/update">
+                  <div class="mb-2">
+                    <label class="form-label">Service Name</label>
+                    <input type="text" name="name" class="form-control form-control-sm" value="<%= service.name %>" required>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control form-control-sm" rows="2"><%= service.description || "" %></textarea>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label">Price (₹)</label>
+                    <input type="number" name="price" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price %>" required>
+                  </div>
+                  <button class="btn btn-primary btn-sm">Update Service</button>
+                </form>
+
+                <form method="POST" action="/admin/services/<%= service.id %>/toggle" class="mt-2">
+                  <input type="hidden" name="is_active" value="<%= service.is_active ? 'false' : 'true' %>">
+                  <% if (service.is_active) { %>
+                    <button class="btn btn-outline-danger btn-sm">Service बंद करें</button>
+                  <% } else { %>
+                    <button class="btn btn-outline-success btn-sm">Service चालू करें</button>
+                  <% } %>
+                </form>
+              </details>
+            </div>
           </div>
-          <div class="mb-3">
-            <label class="form-label">Retailer Price (₹)</label>
-            <input type="number" name="price" class="form-control" min="0.01" step="0.01" required placeholder="जैसे 50">
-          </div>
-          <button class="btn btn-primary">Add Service</button>
-        </form>
+        <% }); %>
       </div>
     </div>
-
-    <h5 class="mb-3">सभी Services</h5>
-    <% services.forEach(function(service) { %>
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="mb-0"><%= service.name %></h5>
-            <% if (service.is_active) { %>
-              <span class="badge bg-success">Active</span>
-            <% } else { %>
-              <span class="badge bg-danger">Inactive</span>
-            <% } %>
-          </div>
-
-          <form method="POST" action="/admin/services/<%= service.id %>/update">
-            <div class="mb-2">
-              <label class="form-label">Service Name</label>
-              <input type="text" name="name" class="form-control" value="<%= service.name %>" required>
-            </div>
-            <div class="mb-2">
-              <label class="form-label">Description</label>
-              <textarea name="description" class="form-control" rows="2"><%= service.description || "" %></textarea>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Price (₹)</label>
-              <input type="number" name="price" class="form-control" min="0.01" step="0.01" value="<%= service.price %>" required>
-            </div>
-            <button class="btn btn-primary btn-sm">Update Service</button>
-          </form>
-
-          <form method="POST" action="/admin/services/<%= service.id %>/toggle" class="mt-2">
-            <input type="hidden" name="is_active" value="<%= service.is_active ? 'false' : 'true' %>">
-            <% if (service.is_active) { %>
-              <button class="btn btn-outline-danger btn-sm">Service बंद करें</button>
-            <% } else { %>
-              <button class="btn btn-outline-success btn-sm">Service चालू करें</button>
-            <% } %>
-          </form>
-        </div>
-      </div>
-    <% }); %>
-
     <hr class="my-4">
     <h4 class="mt-4 mb-3">Aadhaar Assistance Requests</h4>
     <%
