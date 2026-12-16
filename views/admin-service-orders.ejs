@@ -168,8 +168,10 @@ data-search="<%= searchText.replace(/"/g, '&quot;') %>">
 <p><b>नया Mobile Number:</b> <%= order.customer_mobile || "-" %></p>
 <% } %>
 <% } else { %>
+<% if (order.service_name !== "Learning Licence Exam") { %>
 <p class="mb-1"><b>ग्राहक का नाम:</b> <%= order.customer_name || "-" %></p>
 <p class="mb-1"><b>ग्राहक मोबाइल:</b> <%= order.customer_mobile || "-" %></p>
+<% } %>
 <% if(["PAN Card New Application","PAN Card New Apply Without OTP"].includes(order.service_name)) {
 const lines=(order.customer_details || "").split("\n");
 const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.slice(label.length).trim():"-";};
@@ -177,6 +179,15 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <p class="mb-1"><b>पिता का नाम:</b> <%= getLine("Father Name:") %></p>
 <p class="mb-1"><b>जन्मतिथि:</b> <%= getLine("Date of Birth:") %></p>
 <p class="mb-1"><b>अन्य जानकारी:</b> <%= getLine("Other Details:") %></p>
+<% } else if (order.service_name === "Learning Licence Exam") {
+const lines=(order.customer_details || "").split("\\n");
+const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.slice(label.length).trim():"-";};
+%>
+<p class="mb-1"><b>Application Number:</b> <%= getLine("Application Number:") %></p>
+<p class="mb-1"><b>Date of Birth:</b> <%= getLine("Date of Birth:") %></p>
+<p class="mb-1"><b>State:</b> <%= getLine("State:") %></p>
+<p class="mb-1"><b>अतिरिक्त जानकारी:</b> <%= getLine("Additional Information:") %></p>
+<p class="mb-1"><b>ग्राहक की सहमति:</b> <%= getLine("Customer consent:") %></p>
 <% } else if(["विवाह पंजीयन","Single Married Vivah Panjiyan","Dual Married Vivah Panjiyan"].includes(order.service_name)) {
 const lines=(order.customer_details || "").split("\n");
 const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.slice(label.length).trim():"-";};

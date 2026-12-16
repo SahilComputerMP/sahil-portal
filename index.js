@@ -422,7 +422,42 @@ app.post(
       let customerMobile = (req.body.customer_mobile || "").trim();
       let customerDetails = (req.body.customer_details || "").trim();
 
-      if (service.name === "Ayushman Card Approval") {
+      if (service.name === "Learning Licence Exam") {
+        const applicationNumber = (req.body.application_number || "").trim();
+        const dob = (req.body.date_of_birth || "").trim();
+        const learningState = (req.body.learning_state || "").trim();
+        const extraDetails = (req.body.customer_details || "").trim();
+        const dobParts = dob.split("-").map(Number);
+        const dobDate = new Date(Date.UTC(dobParts[0], dobParts[1] - 1, dobParts[2]));
+        const validDob =
+          /^\d{4}-\d{2}-\d{2}$/.test(dob) &&
+          dobParts.length === 3 &&
+          dobDate.getUTCFullYear() === dobParts[0] &&
+          dobDate.getUTCMonth() === dobParts[1] - 1 &&
+          dobDate.getUTCDate() === dobParts[2] &&
+          dob <= new Date().toISOString().slice(0, 10);
+
+        if (
+          !/^[A-Za-z0-9/-]{1,50}$/.test(applicationNumber) ||
+          !validDob ||
+          !learningState ||
+          learningState.length > 60 ||
+          extraDetails.length > 2000 ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Application Number: " + applicationNumber +
+          "\nDate of Birth: " + dob +
+          "\nState: " + learningState +
+          "\nCustomer consent: Yes" +
+          (extraDetails ? "\nAdditional Information: " + extraDetails : "");
+      } else if (service.name === "Ayushman Card Approval") {
         if (
           !customerName ||
           !/^[0-9]{10}$/.test(customerMobile) ||

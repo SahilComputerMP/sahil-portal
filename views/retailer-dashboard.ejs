@@ -523,6 +523,36 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <small class="text-muted">दोनों दस्तावेज स्पष्ट और पढ़ने योग्य होने चाहिए। प्रत्येक फाइल अधिकतम 10 MB।</small>
                     </div>
                     <button type="submit" class="btn btn-danger w-100">Ayushman Card Delete Order करें – ₹300</button>
+                  <% } else if (service.name === "Learning Licence Exam") { %>
+                    <div class="alert alert-info">
+                      <b>Learning Licence Exam</b><br>
+                      आवेदन की सही जानकारी भरें। कोई दस्तावेज अपलोड जरूरी नहीं है।
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Application Number *</label>
+                      <input type="text" name="application_number" class="form-control" maxlength="50" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Date of Birth *</label>
+                      <input type="date" name="date_of_birth" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">State *</label>
+                      <input type="text" name="learning_state" class="form-control" placeholder="जैसे Madhya Pradesh" maxlength="60" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">अतिरिक्त जानकारी / ग्राहक का संदेश</label>
+                      <textarea name="customer_details" class="form-control" rows="3" maxlength="2000" placeholder="वैकल्पिक जानकारी"></textarea>
+                    </div>
+                    <div class="form-check mb-3">
+                      <input type="checkbox" name="customer_consent" value="yes" class="form-check-input" id="learningLicenceConsent" required>
+                      <label class="form-check-label" for="learningLicenceConsent">
+                        ग्राहक ने दी गई जानकारी सही होने और आवेदन प्रक्रिया के लिए सहमति दी है। *
+                      </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                      Learning Licence Exam Order करें – ₹<%= Number(service.price).toFixed(2) %>
+                    </button>
                   <% } else { %>
 
                     <div class="mb-2">
