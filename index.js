@@ -1256,6 +1256,33 @@ app.get("/admin", async (req, res) => {
   }
 });
 
+// Separate Retailer Management Page
+app.get("/admin/retailers", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { data: retailers, error } = await userClient
+      .from("profiles")
+      .select("id,retailer_id,full_name,mobile,shop_name,address,status,created_at,wallet_balance")
+      .eq("role", "retailer")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    res.render("admin-retailers", {
+      retailers: retailers || [],
+      message: req.query.updated || null
+    });
+  } catch (err) {
+    console.error("ADMIN RETAILERS ERROR:", err);
+    res.status(500).send("Retailer Management जानकारी लोड नहीं हो पाई।");
+  }
+});
+
 // Approve / Reject Retailer
 app.post("/admin/retailers/:id/status", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
@@ -1279,7 +1306,10 @@ app.post("/admin/retailers/:id/status", async (req, res) => {
 
     if (error) throw error;
 
-    res.redirect("/admin?updated=" + status);
+    if (req.query.return === "retailers") {
+      return res.redirect("/admin/retailers?updated=" + status);
+    }
+    return res.redirect("/admin?updated=" + status);
   } catch (err) {
     res.status(500).send("Status अपडेट नहीं हुआ।");
   }

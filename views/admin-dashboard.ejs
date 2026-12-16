@@ -26,46 +26,31 @@
       <div class="alert alert-warning">Retailer Reject हो गया!</div>
     <% } %>
 
-    <h4 class="mt-4">Retailer Applications</h4>
+    <%
+      const retailerList = retailers || [];
+      const dashboardRetailerTotal = retailerList.length;
+      const dashboardRetailerApproved = retailerList.filter(r => r.status === "approved").length;
+      const dashboardRetailerPending = retailerList.filter(r => !["approved", "rejected"].includes(r.status)).length;
+      const dashboardRetailerRejected = retailerList.filter(r => r.status === "rejected").length;
+    %>
 
-    <% if (retailers.length === 0) { %>
-      <div class="alert alert-info">अभी कोई Retailer आवेदन नहीं है।</div>
-    <% } %>
-
-    <% retailers.forEach(function(r) { %>
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h5><%= r.shop_name || "दुकान का नाम नहीं" %></h5>
-          <p class="mb-1"><b>नाम:</b> <%= r.full_name || "-" %></p>
-          <p class="mb-1"><b>मोबाइल:</b> <%= r.mobile || "-" %></p>
-          <p class="mb-1"><b>पता:</b> <%= r.address || "-" %></p>
-          <p><b>Status:</b>
-            <% if (r.status === "approved") { %>
-              <span class="badge bg-success">Approved</span>
-            <% } else if (r.status === "rejected") { %>
-              <span class="badge bg-danger">Rejected</span>
-            <% } else { %>
-              <span class="badge bg-warning text-dark">Pending</span>
-            <% } %>
-          </p>
-
-          <% if (r.status !== "approved") { %>
-            <form method="POST" action="/admin/retailers/<%= r.id %>/status" class="d-inline">
-              <input type="hidden" name="status" value="approved">
-              <button class="btn btn-success btn-sm">Approve</button>
-            </form>
-          <% } %>
-
-          <% if (r.status !== "rejected") { %>
-            <form method="POST" action="/admin/retailers/<%= r.id %>/status" class="d-inline">
-              <input type="hidden" name="status" value="rejected">
-              <button class="btn btn-danger btn-sm">Reject</button>
-            </form>
-          <% } %>
+    <div class="card border-0 shadow-sm rounded-4 mt-4 mb-4 overflow-hidden">
+      <div class="card-body p-4 text-white" style="background:linear-gradient(120deg,#173b8f,#4388f5)">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div>
+            <h4 class="fw-bold mb-1">Retailer Management</h4>
+            <p class="mb-3">सभी रिटेलर अकाउंट, नए रजिस्ट्रेशन और Approval यहाँ देखें।</p>
+            <div class="d-flex flex-wrap gap-3 small">
+              <span>Total: <strong><%= dashboardRetailerTotal %></strong></span>
+              <span>Approved: <strong><%= dashboardRetailerApproved %></strong></span>
+              <span>Pending: <strong><%= dashboardRetailerPending %></strong></span>
+              <span>Rejected: <strong><%= dashboardRetailerRejected %></strong></span>
+            </div>
+          </div>
+          <a href="/admin/retailers" class="btn btn-light fw-bold px-4 py-2">Manage Retailers →</a>
         </div>
       </div>
-    <% }); %>
-  </div>
+    </div>
 
   <div class="container mb-5">
     <%
