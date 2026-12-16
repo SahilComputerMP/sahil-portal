@@ -983,7 +983,7 @@ app.post("/admin/service-orders/:id/result", upload.array("result_files", 6), as
 
     if (updateError) throw updateError;
 
-    return res.redirect("/admin?order=result-saved");
+    return res.redirect("/admin/service-orders?order=result-saved");
   } catch (err) {
     if (uploadedPaths.length) {
       await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
@@ -1256,6 +1256,54 @@ app.get("/admin", async (req, res) => {
   }
 });
 
+// Separate Admin Retailer Service Orders Page
+app.get("/admin/service-orders", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  try {
+    const { data: serviceOrders, error } = await supabaseAdmin
+      .from("service_orders")
+      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const orderRetailerIds = [...new Set((serviceOrders || []).map(order => order.retailer_id))];
+    let orderProfiles = [];
+
+    if (orderRetailerIds.length > 0) {
+      const { data, error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .select("id,full_name,mobile,shop_name,retailer_id")
+        .in("id", orderRetailerIds);
+
+      if (profileError) throw profileError;
+      orderProfiles = data || [];
+    }
+
+    const profileMap = Object.fromEntries(orderProfiles.map(profile => [profile.id, profile]));
+    const isAadhaarOrder = order =>
+      order.service_name === "Aadhaar Assistance - Madhya Pradesh" ||
+      order.service_name === "Aadhaar Assistance - Other States";
+
+    const ordersWithRetailers = (serviceOrders || [])
+      .filter(order => !isAadhaarOrder(order))
+      .map(order => ({
+        ...order,
+        retailer: profileMap[order.retailer_id] || null
+      }));
+
+    res.render("admin-service-orders", {
+      serviceOrders: ordersWithRetailers
+    });
+  } catch (err) {
+    console.error("ADMIN SERVICE ORDERS ERROR:", err);
+    res.status(500).send("Service Orders जानकारी लोड नहीं हो पाई।");
+  }
+});
+
 // Separate Retailer Management Page
 app.get("/admin/retailers", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
@@ -1512,7 +1560,7 @@ app.post("/admin/service-orders/:id/status", async (req, res) => {
       if (!data) throw new Error("Order पहले ही Process हो चुका है।");
     }
 
-    return res.redirect("/admin?order=updated");
+    return res.redirect("/admin/service-orders?order=updated");
   } catch (err) {
     console.error("UPDATE SERVICE ORDER ERROR:", err);
     return res.status(400).send("Order अपडेट नहीं हुआ: " + err.message);
