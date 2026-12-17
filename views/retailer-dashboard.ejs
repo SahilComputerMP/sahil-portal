@@ -527,6 +527,32 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <small class="text-muted">दोनों दस्तावेज स्पष्ट और पढ़ने योग्य होने चाहिए। प्रत्येक फाइल अधिकतम 10 MB।</small>
                     </div>
                     <button type="submit" class="btn btn-danger w-100">Ayushman Card Delete Order करें – ₹300</button>
+                  <% } else if (service.name === "E-Shram PDF Download") { %>
+                    <div class="alert alert-info"><b>Service Charge: ₹100</b></div>
+                    <div class="mb-3">
+                      <label class="form-label">Aadhaar Number *</label>
+                      <input type="text" name="eshram_aadhaar" class="form-control" placeholder="12 अंकों का आधार नंबर" pattern="[0-9]{12}" maxlength="12" inputmode="numeric" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Date of Birth *</label>
+                      <input type="text" name="eshram_dob" class="form-control" placeholder="DD/MM/YYYY" pattern="(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/[0-9]{4}" maxlength="10" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Download E-Shram PDF ₹100</button>
+                  <% } else if (service.name === "E-Shram Mobile Update") { %>
+                    <div class="alert alert-info"><b>Service Charge: ₹80</b></div>
+                    <div class="mb-3">
+                      <label class="form-label">Aadhaar Number *</label>
+                      <input type="text" name="eshram_mobile_aadhaar" class="form-control" placeholder="Enter Aadhaar Number" pattern="[0-9]{12}" maxlength="12" inputmode="numeric" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Date Of Birth *</label>
+                      <input type="text" name="eshram_mobile_dob" class="form-control" placeholder="DD-MM-YYYY" pattern="(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}" maxlength="10" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">New Mobile Number *</label>
+                      <input type="tel" name="eshram_new_mobile" class="form-control" placeholder="Enter New Mobile Number" pattern="[0-9]{10}" maxlength="10" inputmode="numeric" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Submit E-Shram Mobile Update ₹80</button>
                   <% } else if (service.name === "Learning Licence Exam") { %>
                     <div class="alert alert-info">
                       <b>Learning Licence Exam</b><br>

@@ -566,6 +566,53 @@ app.post(
         customerMobile = newMobile;
         customerDetails = "EPIC Number: " + epic;
 
+      } else if (service.name === "E-Shram PDF Download") {
+        const aadhaar = (req.body.eshram_aadhaar || "").trim();
+        const dob = (req.body.eshram_dob || "").trim();
+        const match = dob.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        let validDob = false;
+        if (match) {
+          const day = Number(match[1]);
+          const month = Number(match[2]);
+          const year = Number(match[3]);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          validDob =
+            date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day &&
+            date <= new Date();
+        }
+        if (!/^[0-9]{12}$/.test(aadhaar) || !validDob || files.length !== 0) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+        customerName = "";
+        customerMobile = "";
+        customerDetails = "Aadhaar Number: " + aadhaar + "\nDate of Birth: " + dob;
+      } else if (service.name === "E-Shram Mobile Update") {
+        const aadhaar = (req.body.eshram_mobile_aadhaar || "").trim();
+        const dob = (req.body.eshram_mobile_dob || "").trim();
+        const newMobile = (req.body.eshram_new_mobile || "").trim();
+        const match = dob.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+        let validDob = false;
+        if (match) {
+          const day = Number(match[1]);
+          const month = Number(match[2]);
+          const year = Number(match[3]);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          validDob = date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day &&
+            date <= new Date();
+        }
+        if (!/^[0-9]{12}$/.test(aadhaar) || !validDob ||
+            !/^[0-9]{10}$/.test(newMobile) || files.length !== 0) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+        customerName = "";
+        customerMobile = newMobile;
+        customerDetails = "Aadhaar Number: " + aadhaar +
+          "\nDate of Birth: " + dob +
+          "\nNew Mobile Number: " + newMobile;
       } else if (["विवाह पंजीयन", "Single Married Vivah Panjiyan", "Dual Married Vivah Panjiyan"].includes(service.name)) {
         const husbandName = (req.body.husband_name || "").trim();
         const husbandMemberId = (req.body.husband_member_id || "").trim();
