@@ -67,6 +67,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-family:Arial,sans-serif;font
 <%
 const allOrders = serviceOrders || [];
 const pendingCount = allOrders.filter(o => o.status === "pending").length;
+const processingCount = allOrders.filter(o => o.status === "processing").length;
 const completedCount = allOrders.filter(o => o.status === "completed").length;
 const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
 %>
@@ -74,6 +75,7 @@ const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
 <div class="row g-2 mb-4">
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">TOTAL ORDERS</div><div class="stat"><%= allOrders.length %></div></div></div>
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">PENDING</div><div class="stat text-warning"><%= pendingCount %></div></div></div>
+<div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">PROCESSING</div><div class="stat text-primary"><%= processingCount %></div></div></div>
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">COMPLETED</div><div class="stat text-success"><%= completedCount %></div></div></div>
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">REJECTED</div><div class="stat text-danger"><%= rejectedCount %></div></div></div>
 </div>
@@ -87,6 +89,7 @@ const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
 <select id="statusFilter" class="form-select">
 <option value="all">सभी Status</option>
 <option value="pending">Pending</option>
+<option value="processing">Processing</option>
 <option value="completed">Completed</option>
 <option value="rejected">Rejected</option>
 </select>
@@ -108,7 +111,7 @@ if (order.result_file_path && !resultFiles.some(f => f.path === order.result_fil
 resultFiles.push({path:order.result_file_path,name:order.result_file_name || "पुरानी Result File"});
 }
 const searchText = [
-order.id,order.service_name,order.customer_name,order.customer_mobile,
+order.id,order.tracking_id,order.service_name,order.customer_name,order.customer_mobile,
 order.customer_details,retailer.full_name,retailer.shop_name,retailer.mobile,retailer.retailer_id
 ].join(" ").toLowerCase();
 %>
@@ -121,9 +124,12 @@ data-search="<%= searchText.replace(/"/g, '&quot;') %>">
 <div>
 <h5 class="fw-bold mb-1"><%= order.service_name %></h5>
 <span class="small text-muted">Order ID: <%= order.id %></span>
+<div class="small fw-bold text-primary mt-1">Tracking ID: <%= order.tracking_id || "उपलब्ध नहीं" %></div>
 </div>
 <div>
-<% if(order.status === "completed") { %>
+<% if(order.status === "processing") { %>
+<span class="badge bg-primary">Processing</span>
+<% } else if(order.status === "completed") { %>
 <span class="badge bg-success">Completed</span>
 <% } else if(order.status === "rejected") { %>
 <span class="badge bg-danger">Rejected</span>
@@ -246,11 +252,15 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <p class="mt-3 mb-1"><b>Admin Note:</b> <%= order.admin_note %></p>
 <% } %>
 
-<% if(order.status === "pending") { %>
+<% if(order.status === "pending" || order.status === "processing") { %>
 <form method="POST" action="/admin/service-orders/<%= order.id %>/status" class="border rounded p-3 mt-3">
 <label class="form-label fw-semibold">Admin Note</label>
-<textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"></textarea>
-<button type="submit" class="btn btn-success btn-sm" name="status" value="completed">काम पूरा करें</button>
+<textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"><%= order.admin_note || "" %></textarea>
+<% if(order.status === "pending") { %>
+<button type="submit" class="btn btn-primary btn-sm" name="status" value="processing"><i class="bi bi-play-circle"></i> काम शुरू करें (Processing)</button>
+<% } else { %>
+<button type="submit" class="btn btn-success btn-sm" name="status" value="completed"><i class="bi bi-check-circle"></i> काम पूरा करें</button>
+<% } %>
 <button type="submit" class="btn btn-danger btn-sm" name="status" value="rejected" onclick="return confirm('क्या आप यह Order Reject करके Retailer के पैसे वापस करना चाहते हैं?')">Reject और Wallet Refund</button>
 </form>
 <% } %>

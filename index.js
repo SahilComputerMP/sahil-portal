@@ -824,7 +824,7 @@ app.get("/retailer/dashboard", async (req, res) => {
   }
 });
 
-// Retailer Service Orders Page
+// Retailer Service Orders Page with Tracking History
 app.get("/retailer/service-orders", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.redirect("/retailer/login");
@@ -834,23 +834,39 @@ app.get("/retailer/service-orders", async (req, res) => {
     const userClient = getUserClient(req);
     const { data: orders, error } = await userClient
       .from("service_orders")
-      .select("id,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
+      .select("id,tracking_id,updated_at,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
       .eq("retailer_id", req.session.user.id)
       .order("created_at", { ascending: false });
 
-    if (error) {
-      console.error("RETAILER ORDERS PAGE ERROR:", error);
-      return res.status(500).send("Service Orders लोड नहीं हो पाए।");
+    if (error) throw error;
+
+    const orderIds = (orders || []).map(order => order.id);
+    let history = [];
+
+    if (orderIds.length) {
+      const { data: historyRows, error: historyError } = await userClient
+        .from("service_order_history")
+        .select("order_id,old_status,new_status,admin_note,created_at")
+        .in("order_id", orderIds)
+        .order("created_at", { ascending: true });
+
+      if (historyError) throw historyError;
+      history = historyRows || [];
     }
 
-    res.render("retailer-service-orders", { orders: orders || [] });
+    const ordersWithHistory = (orders || []).map(order => ({
+      ...order,
+      history: history.filter(item => item.order_id === order.id)
+    }));
+
+    res.render("retailer-service-orders", { orders: ordersWithHistory });
   } catch (err) {
     console.error("RETAILER ORDERS PAGE ERROR:", err);
     res.status(500).send("Service Orders खोलने में समस्या हुई।");
   }
 });
 
-// Refresh only the retailer's order list
+// Refresh only the retailer's order list with tracking history
 app.get("/retailer/service-orders/refresh", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.status(401).send("कृपया दोबारा Login करें।");
@@ -860,16 +876,32 @@ app.get("/retailer/service-orders/refresh", async (req, res) => {
     const userClient = getUserClient(req);
     const { data: orders, error } = await userClient
       .from("service_orders")
-      .select("id,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
+      .select("id,tracking_id,updated_at,service_name,amount,status,admin_note,created_at,service_result_text,result_file_path,result_file_name,result_files")
       .eq("retailer_id", req.session.user.id)
       .order("created_at", { ascending: false });
 
-    if (error) {
-      console.error("RETAILER ORDERS REFRESH ERROR:", error);
-      return res.status(500).send("Orders refresh नहीं हो पाए।");
+    if (error) throw error;
+
+    const orderIds = (orders || []).map(order => order.id);
+    let history = [];
+
+    if (orderIds.length) {
+      const { data: historyRows, error: historyError } = await userClient
+        .from("service_order_history")
+        .select("order_id,old_status,new_status,admin_note,created_at")
+        .in("order_id", orderIds)
+        .order("created_at", { ascending: true });
+
+      if (historyError) throw historyError;
+      history = historyRows || [];
     }
 
-    res.render("partials/retailer-service-orders-list", { orders: orders || [] });
+    const ordersWithHistory = (orders || []).map(order => ({
+      ...order,
+      history: history.filter(item => item.order_id === order.id)
+    }));
+
+    res.render("partials/retailer-service-orders-list", { orders: ordersWithHistory });
   } catch (err) {
     console.error("RETAILER ORDERS REFRESH ERROR:", err);
     res.status(500).send("Orders refresh में समस्या हुई।");
@@ -1279,7 +1311,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: serviceOrders, error: ordersError } = await supabaseAdmin
       .from("service_orders")
-      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
+      .select("id,tracking_id,updated_at,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
       .order("created_at", { ascending: false });
 
     if (ordersError) throw ordersError;
@@ -1347,7 +1379,7 @@ app.get("/admin/service-orders", async (req, res) => {
   try {
     const { data: serviceOrders, error } = await supabaseAdmin
       .from("service_orders")
-      .select("id,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
+      .select("id,tracking_id,updated_at,retailer_id,service_id,service_name,amount,status,admin_note,created_at,customer_name,customer_mobile,customer_details,document_paths,service_result_text,result_file_path,result_file_name,result_files,first_downloaded_at")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -1603,7 +1635,7 @@ app.post("/admin/services/:id/toggle", async (req, res) => {
   }
 });
 
-// Admin: Complete or Reject Service Order with Wallet Refund
+// Admin: Process, Complete or Reject Service Order
 app.post("/admin/service-orders/:id/status", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
     return res.redirect("/admin/login");
@@ -1612,7 +1644,7 @@ app.post("/admin/service-orders/:id/status", async (req, res) => {
   const status = String(req.body.status || "");
   const admin_note = String(req.body.admin_note || "").trim();
 
-  if (!["completed", "rejected"].includes(status)) {
+  if (!["processing", "completed", "rejected"].includes(status)) {
     return res.status(400).send("गलत Order Status");
   }
 
@@ -1630,11 +1662,15 @@ app.post("/admin/service-orders/:id/status", async (req, res) => {
 
       if (error) throw error;
     } else {
+      const allowedPrevious = status === "processing"
+        ? ["pending"]
+        : ["pending", "processing"];
+
       const { data, error } = await supabaseAdmin
         .from("service_orders")
-        .update({ status: "completed", admin_note })
+        .update({ status, admin_note })
         .eq("id", req.params.id)
-        .eq("status", "pending")
+        .in("status", allowedPrevious)
         .select("id")
         .maybeSingle();
 

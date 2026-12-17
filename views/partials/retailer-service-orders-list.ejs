@@ -8,16 +8,50 @@
     <div class="border rounded-3 p-3 mb-3 bg-white">
       <p class="mb-2"><b>Service:</b> <%= order.service_name %></p>
       <p class="mb-2"><b>रकम:</b> ₹<%= Number(order.amount).toFixed(2) %></p>
+      <p class="mb-2"><b>Tracking ID:</b> <span class="text-primary fw-bold"><%= order.tracking_id || "उपलब्ध नहीं" %></span></p>
       <p class="mb-2"><b>Order ID:</b> <span class="small"><%= order.id %></span></p>
       <p class="mb-2"><b>Status:</b>
         <% if (order.status === "completed") { %>
           <span class="badge bg-success">Completed</span>
         <% } else if (order.status === "rejected") { %>
           <span class="badge bg-danger">Rejected</span>
+        <% } else if (order.status === "processing") { %>
+          <span class="badge bg-primary">Processing</span>
         <% } else { %>
           <span class="badge bg-warning text-dark">Pending</span>
         <% } %>
       </p>
+      <div class="mt-3 p-3 rounded-3" style="background:#f5f8fc">
+        <b class="d-block mb-3">Order Tracking History</b>
+        <div class="d-flex flex-column gap-3">
+          <% if (order.history && order.history.length) { %>
+            <% order.history.forEach(function(item) { %>
+              <div class="border-start border-3 ps-3">
+                <div class="fw-semibold">
+                  <% if (item.new_status === "pending") { %>
+                    <span class="text-warning">● Order Received</span>
+                  <% } else if (item.new_status === "processing") { %>
+                    <span class="text-primary">● Processing Started</span>
+                  <% } else if (item.new_status === "completed") { %>
+                    <span class="text-success">● Order Completed</span>
+                  <% } else if (item.new_status === "rejected") { %>
+                    <span class="text-danger">● Order Rejected / Refund</span>
+                  <% } else { %>
+                    <%= item.new_status %>
+                  <% } %>
+                </div>
+                <small class="text-muted"><%= new Date(item.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}) %></small>
+                <% if (item.admin_note) { %>
+                  <div class="small mt-1">Note: <%= item.admin_note %></div>
+                <% } %>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <div class="small text-muted">पुराने Order की History उपलब्ध नहीं है। Current Status: <%= order.status %></div>
+          <% } %>
+        </div>
+        <div class="small text-muted mt-3">Last Updated: <%= new Date(order.updated_at || order.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}) %></div>
+      </div>
       <% if (order.service_result_text) { %>
         <div class="alert alert-info mt-2 mb-2">
           <b>Admin Result / Message:</b>
