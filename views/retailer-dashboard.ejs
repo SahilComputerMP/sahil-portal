@@ -154,14 +154,18 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
       <div class="alert alert-danger">फाइल अपलोड नहीं हुई। JPG, PNG, WEBP या PDF फाइल चुनें।</div>
     <% } %>
 
-    <div class="row">
+    <div class="mb-3">
+      <input type="search" id="serviceSearch" class="form-control form-control-lg" placeholder="🔍 सर्विस खोजें... जैसे PAN, Aadhaar, Voter" autocomplete="off">
+      <small class="text-muted">सर्विस का नाम लिखकर आसानी से खोजें।</small>
+    </div>
+    <div class="row" id="servicesGrid">
       <% if (!services || services.length === 0) { %>
         <div class="col-12">
           <div class="alert alert-info">अभी कोई Service उपलब्ध नहीं है। Admin जल्द ही सेवाएँ जोड़ेगा।</div>
         </div>
       <% } else { %>
         <% services.forEach(function(service) { %>
-          <div class="col-6 col-lg-3 mb-3">
+          <div class="col-6 col-lg-3 mb-3" data-service-search="<%= (service.name + ' ' + (service.description || ' ')).toLowerCase() %>">
             <div class="card shadow-sm h-100 service-card">
               <div class="card-body text-center">
                 <button type="button" class="btn border-0 p-0 service-icon mb-3"
@@ -799,6 +803,19 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
       if (index < visible) row.hidden = false;
     });
     if (visible >= Math.min(rows.length, 20)) button.hidden = true;
+  });
+})();
+</script>
+<script>
+(function () {
+  const search = document.getElementById("serviceSearch");
+  const cards = document.querySelectorAll("[data-service-search]");
+  if (!search) return;
+  search.addEventListener("input", function () {
+    const query = search.value.trim().toLowerCase();
+    cards.forEach(function (card) {
+      card.hidden = !card.getAttribute("data-service-search").includes(query);
+    });
   });
 })();
 </script>
