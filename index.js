@@ -539,6 +539,17 @@ app.post(
           "\nCustomer consent: Yes" +
           (customerDetails ? "\nOther Details: " + customerDetails.slice(0, 1000) : "");
 
+      } else if (service.name === "RC PDF Download") {
+        const vehicleNumber = (req.body.vehicle_number || "").replace(/[\s-]/g, "").toUpperCase();
+        const chipType = (req.body.chip_type || "").trim();
+        const validVehicleNumber = /^(?:[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}|[0-9]{2}BH[0-9]{4})$/.test(vehicleNumber);
+        if (!validVehicleNumber || chipType !== "smart_card" || files.length !== 0) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+        customerName = "";
+        customerMobile = "";
+        customerDetails = "Vehicle Number: " + vehicleNumber + "\\nChip Type: Chip (Smart Card)";
+
       } else if (service.name === "Voter ID PDF Download") {
         const epic = (req.body.epic_number || "").trim();
 
