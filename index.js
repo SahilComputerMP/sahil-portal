@@ -235,7 +235,13 @@ app.post("/retailer/login", async (req, res) => {
       role: "retailer"
     };
 
-    res.redirect("/retailer/dashboard");
+    req.session.save((saveError) => {
+      if (saveError) {
+        console.error("RETAILER SESSION SAVE ERROR:", saveError);
+        return res.status(500).send("Login session save नहीं हो पाया।");
+      }
+      res.redirect("/retailer/dashboard");
+    });
   } catch (err) {
     console.error("Retailer login error:", err.message);
     res.status(500).render("retailer-login", {
@@ -1356,7 +1362,13 @@ app.post("/admin/login", async (req, res) => {
       role: "admin"
     };
 
-    res.redirect("/admin");
+    req.session.save((saveError) => {
+      if (saveError) {
+        console.error("ADMIN SESSION SAVE ERROR:", saveError);
+        return res.status(500).send("Admin login session save नहीं हो पाया।");
+      }
+      res.redirect("/admin");
+    });
   } catch (err) {
     res.status(500).render("admin-login", {
       error: "अभी Login नहीं हो पाया। दोबारा कोशिश करें।"
