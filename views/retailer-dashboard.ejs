@@ -272,6 +272,13 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                     </div>
 
                     <div class="mb-2">
+                  <label class="form-label">ग्राहक का मोबाइल नंबर *</label>
+                  <input type="tel" name="customer_mobile" class="form-control"
+                    inputmode="numeric" pattern="[0-9]{10}" maxlength="10"
+                    minlength="10" placeholder="10 अंकों का मोबाइल नंबर" required>
+                </div>
+
+                <div class="mb-2">
                       <label class="form-label">जन्मतिथि *</label>
                       <input type="date" name="date_of_birth" class="form-control"
                         max="<%= new Date().toISOString().slice(0,10) %>" required>
@@ -640,6 +647,107 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
           </div>
         <% }); %>
       <% } %>
+
+      <div class="col-6 col-lg-3 mb-3" data-service-search="manual pan pdf generator pan pdf">
+        <div class="card shadow-sm h-100 service-card">
+          <div class="card-body text-center">
+            <button type="button" class="btn border-0 p-0 service-icon mb-3"
+              data-service-open="manual-pan-pdf" aria-label="Manual PAN PDF Generator खोलें">
+              <i class="bi bi-file-earmark-pdf text-danger"></i>
+            </button>
+            <h5>Manual PAN PDF</h5>
+            <p class="text-muted">PAN जानकारी की PDF तैयार करें</p>
+            <h5 class="text-primary">₹35.00</h5>
+            <button type="button" class="btn btn-outline-primary w-100"
+              data-service-open="manual-pan-pdf">
+              <i class="bi bi-arrow-down-circle"></i> सेवा खोलें
+            </button>
+
+            <div class="collapse mt-3 text-start" id="serviceForm-manual-pan-pdf">
+              <form method="POST" action="/retailer/manual-pan-pdf"
+                enctype="multipart/form-data" id="manualPanPdfForm">
+
+                <div class="alert alert-info small">
+                  शुल्क ₹35 प्रति आवेदन। PDF पर NON-OFFICIAL PAN INFORMATION SHEET लिखा रहेगा।
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">प्रक्रिया संदर्भ *</label>
+                  <select name="process_type" class="form-select" required>
+                    <option value="">चुनें</option>
+                    <option value="NSDL">NSDL / Protean</option>
+                    <option value="UTI">UTIITSL</option>
+                  </select>
+                  <small class="text-muted">यह केवल जानकारी के लिए चयन है, आधिकारिक जारीकर्ता नहीं।</small>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">ग्राहक का पूरा नाम *</label>
+                  <input type="text" name="customer_name" class="form-control"
+                    maxlength="100" required>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">पिता का पूरा नाम *</label>
+                  <input type="text" name="father_name" class="form-control"
+                    maxlength="100" required>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">जन्मतिथि *</label>
+                  <input type="date" name="date_of_birth" class="form-control"
+                    max="<%= new Date().toISOString().slice(0,10) %>" required>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">Gender *</label>
+                  <select name="gender" class="form-select" required>
+                    <option value="">चुनें</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">PAN नंबर (यदि उपलब्ध हो)</label>
+                  <input type="text" name="pan_number" class="form-control"
+                    placeholder="ABCDE1234F" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]"
+                    maxlength="10">
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label">ग्राहक की फोटो *</label>
+                  <input type="file" name="photo" class="form-control"
+                    accept="image/jpeg,image/png" required>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">हस्ताक्षर *</label>
+                  <input type="file" name="signature" class="form-control"
+                    accept="image/jpeg,image/png" required>
+                </div>
+
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox"
+                    id="manualPanConsent" name="customer_consent" value="yes" required>
+                  <label class="form-check-label small" for="manualPanConsent">
+                    ग्राहक की अनुमति से जानकारी और फोटो इस्तेमाल कर रहा/रही हूँ।
+                    मुझे पता है कि यह सरकारी PAN Card नहीं है।
+                  </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                  ₹35 देकर अनुरोध भेजें
+                </button>
+                <small class="text-muted d-block mt-2">
+                  जानकारी PDF बनाने के बाद सेव नहीं की जाएगी।
+                </small>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">

@@ -4,6 +4,9 @@ const express = require("express");
 const session = require("express-session");
 const multer = require("multer");
 const crypto = require("crypto");
+const PDFDocument = require("pdfkit");
+const fontkit = require("fontkit");
+const QRCode = require("qrcode");
 const { createClient } = require("@supabase/supabase-js");
 
 
@@ -37,6 +40,16 @@ const paymentProofUpload = multer({
     const allowed = ["image/jpeg", "image/png", "image/webp"];
     if (allowed.includes(file.mimetype)) cb(null, true);
     else cb(new Error("केवल JPG, PNG और WEBP Screenshot स्वीकार हैं।"));
+  }
+});
+
+const manualPanUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 2 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ["image/jpeg", "image/png"];
+    if (allowed.includes(file.mimetype)) cb(null, true);
+    else cb(new Error("फोटो और हस्ताक्षर केवल JPG या PNG में दें।"));
   }
 });
 
@@ -767,6 +780,370 @@ app.post(
         await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
       }
       return res.redirect("/retailer/dashboard?order=error");
+    }
+  }
+);
+
+function isValidManualPanImage(file) {
+  if (!file || !Buffer.isBuffer(file.buffer)) return false;
+
+  const b = file.buffer;
+
+  if (file.mimetype === "image/jpeg") {
+    return b.length >= 3 &&
+      b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+  }
+
+  if (file.mimetype === "image/png") {
+    return b.length >= 8 &&
+      b.subarray(0, 8).equals(
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+      );
+  }
+
+  return false;
+}
+
+function createManualPanPdf(data) {
+  return new Promise((resolve, reject) => {
+    try {
+      const path = require("path");
+      const hindiFont = fontkit.openSync(
+        path.join(__dirname, "assets/fonts/NotoSansDevanagari-VF.ttf")
+      );
+
+      const doc = new PDFDocument({
+        size: "A4",
+        margin: 40,
+        info: {
+          Title: "Non-Official PAN Information Sheet",
+          Author: "Sahil Computer"
+        }
+      });
+
+      const chunks = [];
+      doc.on("data", chunk => chunks.push(chunk));
+      doc.on("error", reject);
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+
+      doc.registerFont(
+        "Roboto",
+        path.join(__dirname, "assets/fonts/Roboto-Regular.ttf")
+      );
+
+      function drawMixed(value, x, y, size, color = "#243247") {
+        const parts = String(value).split(/([\u0900-\u097F]+)/u).filter(Boolean);
+        let cursor = x;
+
+        for (const part of parts) {
+          if (/[\u0900-\u097F]/u.test(part)) {
+            const shaped = hindiFont.layout(part);
+            const scale = size / hindiFont.unitsPerEm;
+
+            for (let i = 0; i < shaped.glyphs.length; i++) {
+              const glyph = shaped.glyphs[i];
+              const pos = shaped.positions[i];
+
+              if (glyph.path && glyph.path.toSVG()) {
+                doc.save();
+                doc.translate(
+                  cursor + pos.xOffset * scale,
+                  y - pos.yOffset * scale
+                );
+                doc.scale(scale, -scale);
+                doc.path(glyph.path.toSVG()).fill(color);
+                doc.restore();
+              }
+
+              cursor += pos.xAdvance * scale;
+            }
+          } else {
+            doc.font("Roboto").fontSize(size).fillColor(color);
+            doc.text(part, cursor, y - size, { lineBreak: false });
+            cursor += doc.widthOfString(part);
+          }
+        }
+
+        return cursor - x;
+      }
+
+      function box(x, y, w, h, fill, stroke = fill) {
+        doc.roundedRect(x, y, w, h, 9)
+          .fillAndStroke(fill, stroke);
+      }
+
+      function labelValue(label, value, x, y, maxWidth = 470) {
+        const labelWidth = drawMixed(label, x, y, 10, "#526176");
+        drawMixed(String(value || "—"), x + labelWidth + 5, y, 10, "#17283F");
+      }
+
+      const left = 40;
+      const width = 515;
+
+      // Background
+      doc.rect(0, 0, 595.28, 841.89).fill("#F3F6FB");
+
+      // Colorful, clearly non-official header
+      box(left, 35, width, 105, "#15345B", "#15345B");
+      doc.rect(left, 35, 7, 105).fill("#19A7A1");
+
+      drawMixed(
+        "NON-OFFICIAL PAN INFORMATION SHEET",
+        62, 70, 16, "#FFFFFF"
+      );
+      drawMixed(
+        "SAHIL COMPUTER",
+        62, 94, 10, "#8FE3DE"
+      );
+      drawMixed(
+        "निजी जानकारी की प्रिंट शीट",
+        62, 119, 12, "#FFFFFF"
+      );
+
+      box(400, 48, 137, 25, "#FCE8B2", "#FCE8B2");
+      drawMixed("NOT OFFICIAL", 415, 65, 10, "#805000");
+
+      // Disclaimer
+      box(left, 153, width, 57, "#FFF5DD", "#EACB86");
+      drawMixed(
+        "महत्वपूर्ण सूचना",
+        55, 176, 11, "#805000"
+      );
+      drawMixed(
+        "यह सरकारी PAN Card या PAN आवंटन प्रमाण नहीं है।",
+        55, 197, 10, "#805000"
+      );
+
+      // Customer information
+      box(left, 224, width, 205, "#FFFFFF", "#DCE4EF");
+      doc.roundedRect(left, 224, width, 34, 8).fill("#E5EFFB");
+      drawMixed("ग्राहक की जानकारी", 55, 247, 13, "#15345B");
+
+      labelValue("प्रक्रिया संदर्भ:", data.processLabel, 57, 284);
+      labelValue("पूरा नाम:", data.customerName, 57, 318);
+      labelValue("पिता का नाम:", data.fatherName, 57, 352);
+      labelValue("जन्मतिथि:", data.dob, 57, 386);
+      labelValue("Gender:", data.gender, 310, 386);
+
+      if (data.panNumber) {
+        labelValue("PAN नंबर:", data.panNumber, 57, 414);
+      }
+
+      // Photo and signature
+      drawMixed(
+        "ग्राहक की फोटो और हस्ताक्षर",
+        45, 459, 13, "#15345B"
+      );
+
+      box(45, 475, 190, 153, "#FFFFFF", "#B9CBDD");
+      box(260, 475, 275, 153, "#FFFFFF", "#B9CBDD");
+
+      drawMixed("फोटो", 60, 499, 11, "#526176");
+      drawMixed("हस्ताक्षर", 275, 499, 11, "#526176");
+
+      doc.image(data.photo, 60, 507, {
+        fit: [160, 108],
+        align: "center",
+        valign: "center"
+      });
+
+      doc.image(data.signature, 275, 507, {
+        fit: [245, 108],
+        align: "center",
+        valign: "center"
+      });
+
+      // Payment and generation details
+      box(left, 650, width, 95, "#E8F6F4", "#B5DDD7");
+      drawMixed("PDF तैयार होने का विवरण", 55, 674, 12, "#12665E");
+
+      drawMixed(
+        "तैयार होने की तारीख और समय (भारतीय समय):",
+        55, 699, 9, "#405A65"
+      );
+      drawMixed(data.generatedAt, 55, 716, 9, "#17283F");
+
+      drawMixed("भुगतान संदर्भ:", 55, 735, 8, "#405A65");
+      drawMixed(data.reference, 145, 735, 7, "#17283F");
+
+      // Self-generated private reference QR (not a government QR)
+      if (data.qrBuffer) {
+        doc.image(data.qrBuffer, 465, 660, { fit: [65, 65] });
+        drawMixed("PRIVATE REFERENCE - NOT OFFICIAL", 405, 739, 6, "#805000");
+      }
+
+      // Footer
+      drawMixed(
+        "SAHIL COMPUTER  |  निजी उपयोग हेतु",
+        110, 777, 10, "#15345B"
+      );
+      drawMixed(
+        "इस शीट को आधिकारिक सरकारी पहचान पत्र के रूप में इस्तेमाल न करें।",
+        55, 803, 9, "#9B3C36"
+      );
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+app.post(
+  "/retailer/manual-pan-pdf",
+  (req, res, next) => {
+    if (!req.session.user || req.session.user.role !== "retailer") {
+      return res.redirect("/retailer/login");
+    }
+    next();
+  },
+  manualPanUpload.fields([
+    { name: "photo", maxCount: 1 },
+    { name: "signature", maxCount: 1 }
+  ]),
+  async (req, res) => {
+    const uploadedPaths = [];
+
+    try {
+      const customerName = String(req.body.customer_name || "").trim();
+      const customerMobile = String(req.body.customer_mobile || "").trim();
+      const fatherName = String(req.body.father_name || "").trim();
+      const dob = String(req.body.date_of_birth || "").trim();
+      const gender = String(req.body.gender || "").trim();
+      const panNumber = String(req.body.pan_number || "").trim().toUpperCase();
+      const processType = String(req.body.process_type || "");
+      const consent = String(req.body.customer_consent || "");
+
+      const photo = req.files?.photo?.[0];
+      const signature = req.files?.signature?.[0];
+
+
+      if (
+        !customerName || customerName.length > 100 ||
+        !fatherName || fatherName.length > 100 ||
+        !["Male", "Female", "Other"].includes(gender) ||
+        !["NSDL", "UTI"].includes(processType) ||
+        consent !== "yes" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+        !photo || !signature ||
+        !isValidManualPanImage(photo) ||
+        !isValidManualPanImage(signature) ||
+        (panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber))
+      ) {
+        return res.status(400).send(
+          "जानकारी, सहमति, PAN नंबर या फोटो/हस्ताक्षर सही नहीं हैं।"
+        );
+      }
+
+      const parsedDob = new Date(dob + "T00:00:00.000Z");
+      if (
+        Number.isNaN(parsedDob.getTime()) ||
+        parsedDob.toISOString().slice(0, 10) !== dob
+      ) {
+        return res.status(400).send("जन्मतिथि सही नहीं है।");
+      }
+
+      const todayIndia = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date());
+
+      if (dob > todayIndia) {
+        return res.status(400).send("जन्मतिथि भविष्य की नहीं हो सकती।");
+      }
+
+      const { data: service, error: serviceError } = await supabaseAdmin
+        .from("services")
+        .select("id,name,price,is_active")
+        .eq("name", "Manual PAN PDF")
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (serviceError || !service) {
+        console.error("MANUAL PAN SERVICE NOT FOUND");
+        return res.status(404).send(
+          "Manual PAN Service नहीं मिली या Active नहीं है।"
+        );
+      }
+
+      if (Number(service.price) !== 35) {
+        return res.status(409).send(
+          "Manual PAN Service की Database फीस ₹35 नहीं है। Admin से कीमत ₹35 अपडेट करवाएँ। कोई पैसा नहीं काटा गया।"
+        );
+      }
+
+      const retailerId = req.session.user.id;
+      const documents = [];
+
+      const filesToUpload = [
+        { file: photo, label: "Customer Photo" },
+        { file: signature, label: "Customer Signature" }
+      ];
+
+      for (const item of filesToUpload) {
+        const extension = {
+          "image/jpeg": ".jpg",
+          "image/png": ".png"
+        }[item.file.mimetype];
+
+        if (!extension) {
+          throw new Error("Unsupported Manual PAN image");
+        }
+
+        const path = `${retailerId}/${crypto.randomUUID()}${extension}`;
+
+        const { error: storageError } = await supabaseAdmin.storage
+          .from("service-documents")
+          .upload(path, item.file.buffer, {
+            contentType: item.file.mimetype,
+            upsert: false
+          });
+
+        if (storageError) throw storageError;
+
+        uploadedPaths.push(path);
+        documents.push({
+          path,
+          name: item.label,
+          type: item.file.mimetype
+        });
+      }
+
+      const customerDetails =
+        "Process Type: " + (processType === "NSDL" ? "NSDL / Protean" : "UTIITSL") +
+        "\nFather Name: " + fatherName +
+        "\nDate of Birth: " + dob +
+        "\nGender: " + gender +
+        "\nPAN Number: " + (panNumber || "Not provided") +
+        "\nCustomer consent: Yes";
+
+      const userClient = getUserClient(req);
+
+      const { error: orderError } = await userClient.rpc("place_service_order", {
+        p_service_id: service.id,
+        p_customer_name: customerName,
+        p_customer_mobile: customerMobile,
+        p_customer_details: customerDetails,
+        p_documents: documents
+      });
+
+      if (orderError) throw orderError;
+
+      return res.redirect("/retailer/dashboard?order=success");
+
+    } catch (err) {
+      console.error("MANUAL PAN ORDER ERROR:", err.message);
+
+      if (uploadedPaths.length) {
+        await supabaseAdmin.storage
+          .from("service-documents")
+          .remove(uploadedPaths);
+      }
+
+      return res.status(400).send(
+        "Manual PAN अनुरोध जमा नहीं हो पाया। Wallet और Service की जानकारी जाँचें।"
+      );
     }
   }
 );
