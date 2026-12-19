@@ -3,6 +3,7 @@ console.log("STARTUP DEBUG: dotenv loaded");
 
 const express = require("express");
 const session = require("express-session");
+const SupabaseSessionStore = require("./supabase-session-store");
 const multer = require("multer");
 const crypto = require("crypto");
 const PDFDocument = require("pdfkit");
@@ -76,6 +77,7 @@ app.set("view engine", "ejs");
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
+  store: new SupabaseSessionStore(supabaseAdmin),
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -100,6 +102,149 @@ function getUserClient(req) {
     }
   );
 }
+
+
+const sessionRefreshes = new Map();
+
+function getAccessTokenExpiryMs(user) {
+  const expiresAt = Number(user.expiresAt);
+  if (Number.isFinite(expiresAt) && expiresAt > 0) {
+    return expiresAt * 1000;
+  }
+
+  try {
+    const payload = JSON.parse(
+      Buffer.from(user.accessToken.split(".")[1], "base64url").toString("utf8")
+    );
+    return Number(payload.exp) * 1000 || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveSessionAsync(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => {
+      if (error) {
+        error.code = "SESSION_SAVE_FAILED";
+        return reject(error);
+      }
+      resolve();
+    });
+  });
+}
+
+app.use(async (req, res, next) => {
+  const user = req.session && req.session.user;
+
+  if (!user || !["admin", "retailer"].includes(user.role)) {
+    return next();
+  }
+
+  if ([
+    "/admin/login",
+    "/retailer/login",
+    "/admin/logout",
+    "/retailer/logout"
+  ].includes(req.path)) {
+    return next();
+  }
+
+  const expiryMs = getAccessTokenExpiryMs(user);
+
+  if (expiryMs && expiryMs - Date.now() > 120000) {
+    return next();
+  }
+
+  const loginPath = user.role === "admin"
+    ? "/admin/login"
+    : "/retailer/login";
+
+  if (!user.refreshToken) {
+    if (expiryMs > Date.now()) return next();
+
+    return req.session.destroy((error) => {
+      if (error) return next(error);
+      res.redirect(loginPath);
+    });
+  }
+
+  const sid = req.sessionID;
+  let refreshPromise = sessionRefreshes.get(sid);
+
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const authClient = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_ANON_KEY,
+        {
+          auth: {
+            autoRefreshToken: false,
+            persistSession: false
+          }
+        }
+      );
+
+      const { data, error } = await authClient.auth.refreshSession({
+        refresh_token: user.refreshToken
+      });
+
+      if (error || !data.session) {
+        throw error || new Error("Token refresh session नहीं मिला।");
+      }
+
+      const newSession = data.session;
+
+      const refreshedUser = {
+        ...user,
+        accessToken: newSession.access_token,
+        refreshToken: newSession.refresh_token,
+        expiresAt: newSession.expires_at ||
+          Math.floor(Date.now() / 1000 + Number(newSession.expires_in || 3600))
+      };
+
+      req.session.user = refreshedUser;
+      await saveSessionAsync(req);
+
+      return refreshedUser;
+    })();
+
+    sessionRefreshes.set(sid, refreshPromise);
+
+    refreshPromise.finally(() => {
+      if (sessionRefreshes.get(sid) === refreshPromise) {
+        sessionRefreshes.delete(sid);
+      }
+    }).catch(() => {});
+  }
+
+  try {
+    const refreshedUser = await refreshPromise;
+
+    if (req.session.user.accessToken !== refreshedUser.accessToken) {
+      req.session.user = refreshedUser;
+      await saveSessionAsync(req);
+    }
+
+    return next();
+  } catch (error) {
+    console.error("SESSION TOKEN REFRESH ERROR:", error.message);
+
+    if (error.code === "SESSION_SAVE_FAILED") {
+      return res.status(503).send(
+        "Session सुरक्षित नहीं हो पाया। कृपया थोड़ी देर बाद दोबारा कोशिश करें।"
+      );
+    }
+
+    if (expiryMs > Date.now()) {
+      return next();
+    }
+
+    return res.status(503).send(
+      "Session Token Refresh नहीं हो पाया। आपका Login सुरक्षित है। कृपया थोड़ी देर बाद दोबारा कोशिश करें।"
+    );
+  }
+});
 
 app.get("/", (req, res) => {
   res.render("index");
@@ -237,6 +382,8 @@ app.post("/retailer/login", async (req, res) => {
       id: data.user.id,
       email: data.user.email,
       accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at,
       role: "retailer"
     };
 
@@ -1364,6 +1511,8 @@ app.post("/admin/login", async (req, res) => {
       id: data.user.id,
       email: data.user.email,
       accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at,
       role: "admin"
     };
 
