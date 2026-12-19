@@ -1,4 +1,5 @@
 require("dotenv").config();
+console.log("STARTUP DEBUG: dotenv loaded");
 
 const express = require("express");
 const session = require("express-session");
@@ -8,6 +9,7 @@ const PDFDocument = require("pdfkit");
 const fontkit = require("fontkit");
 const QRCode = require("qrcode");
 const { createClient } = require("@supabase/supabase-js");
+console.log("STARTUP DEBUG: all modules loaded");
 
 
 const upload = multer({
@@ -53,6 +55,7 @@ const manualPanUpload = multer({
   }
 });
 
+console.log("STARTUP DEBUG: multer configured");
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.static("public"));
@@ -68,6 +71,7 @@ const supabaseAdmin = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 );
 
+console.log("STARTUP DEBUG: supabase clients created");
 app.set("view engine", "ejs");
 app.use(express.urlencoded({ extended: true }));
 
@@ -82,6 +86,7 @@ app.use(session({
   }
 }));
 
+console.log("STARTUP DEBUG: session middleware configured");
 function getUserClient(req) {
   return createClient(
     process.env.SUPABASE_URL,
