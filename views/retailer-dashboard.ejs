@@ -203,7 +203,90 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                   enctype="multipart/form-data"
                   onsubmit="return confirm('क्या आप यह Service Order जमा करना चाहते हैं? रकम Wallet से कटेगी।');">
 
-                  <% if (service.name.includes("PAN Card New Apply With OTP")) { %>
+                  <% if (service.name.toLowerCase() === "food license") { %>
+                    <h6 class="text-primary mb-3">Food License आवेदन</h6>
+
+                    <div class="mb-2">
+                      <label class="form-label">आवेदक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">ईमेल *</label>
+                      <input type="email" name="food_email" class="form-control" maxlength="150" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">फर्म / दुकान का नाम *</label>
+                      <input type="text" name="food_firm_name" class="form-control" maxlength="150" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">बिजनेस का प्रकार *</label>
+                      <select name="food_business_type" class="form-select" required>
+                        <option value="">बिजनेस चुनें</option>
+                        <option value="किराना / राशन दुकान">किराना / राशन दुकान</option>
+                        <option value="चाय / होटल">चाय / होटल</option>
+                        <option value="बेकरी">बेकरी</option>
+                        <option value="मसाला व्यापार">मसाला व्यापार</option>
+                        <option value="चिकन / मटन">चिकन / मटन</option>
+                        <option value="रेस्टोरेंट">रेस्टोरेंट</option>
+                        <option value="अन्य व्यापार">अन्य व्यापार</option>
+                      </select>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">फर्म का पूरा पता *</label>
+                      <textarea name="food_business_address" class="form-control" rows="2" maxlength="500" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">लाइसेंस की अवधि *</label>
+                      <select name="food_validity" class="form-select" required>
+                        <option value="">अवधि चुनें</option>
+                        <option value="1">1 वर्ष – ₹130</option>
+                        <option value="5">5 वर्ष – ₹400</option>
+                      </select>
+                      <small class="text-muted">चुनी गई अवधि के अनुसार Wallet से शुल्क कटेगा।</small>
+                    </div>
+
+                    <h6>आवश्यक दस्तावेज़</h6>
+                    <div class="mb-2">
+                      <label class="form-label">1. आधार कार्ड *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">2. PAN कार्ड *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">3. दुकान / फर्म का पता प्रमाण *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">4. पासपोर्ट साइज फोटो *</label>
+                      <input type="file" name="documents" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                      <small class="text-muted">हर दस्तावेज़ अधिकतम 10 MB तक।</small>
+                    </div>
+
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox" name="customer_consent" value="yes" required>
+                      <label class="form-check-label">मैंने दी गई जानकारी और दस्तावेज़ सही होने की पुष्टि की है। *</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      Food License अनुरोध जमा करें
+                    </button>
+
+                  <% } else if (service.name.includes("PAN Card New Apply With OTP")) { %>
 
                     <div class="mb-2">
                       <label class="form-label">ग्राहक का पूरा नाम *</label>

@@ -854,6 +854,60 @@ app.post(
               ? "\nPrevious marriage: Both husband and wife"
               : "");
 
+      } else if (service.name.toLowerCase() === "food license") {
+        const foodEmail = (req.body.food_email || "").trim().toLowerCase();
+        const foodFirmName = (req.body.food_firm_name || "").trim();
+        const foodBusinessType = (req.body.food_business_type || "").trim();
+        const foodBusinessAddress = (req.body.food_business_address || "").trim();
+        const foodValidity = (req.body.food_validity || "").trim();
+
+        const allowedBusinessTypes = [
+          "किराना / राशन दुकान",
+          "चाय / होटल",
+          "बेकरी",
+          "मसाला व्यापार",
+          "चिकन / मटन",
+          "रेस्टोरेंट",
+          "अन्य व्यापार"
+        ];
+
+        const allowedDocumentTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "application/pdf"
+        ];
+        const allowedPhotoTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ];
+
+        if (
+          !customerName || customerName.length > 100 ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          !foodEmail || foodEmail.length > 150 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(foodEmail) ||
+          !foodFirmName || foodFirmName.length > 150 ||
+          !allowedBusinessTypes.includes(foodBusinessType) ||
+          !foodBusinessAddress || foodBusinessAddress.length > 500 ||
+          !["1", "5"].includes(foodValidity) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 4 ||
+          files.slice(0, 3).some(f => !allowedDocumentTypes.includes(f.mimetype)) ||
+          !allowedPhotoTypes.includes(files[3].mimetype)
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerDetails =
+          "Validity: " + (foodValidity === "1" ? "1 Year" : "5 Years") +
+          "\nBusiness Type: " + foodBusinessType +
+          "\nEmail: " + foodEmail +
+          "\nFirm Name: " + foodFirmName +
+          "\nFirm Address: " + foodBusinessAddress +
+          "\nCustomer consent: Yes";
+
       } else {
         if (
           !customerName ||
@@ -900,7 +954,9 @@ app.post(
         uploadedPaths.push(path);
         documents.push({
           path,
-          name: service.name === "Ayushman Card Approval"
+          name: service.name.toLowerCase() === "food license"
+            ? `${["Aadhaar Card", "PAN Card", "Business Address Proof", "Passport Size Photo"][fileIndex]} - ${file.originalname}`
+            : service.name === "Ayushman Card Approval"
             ? `${fileIndex === 0 ? "Pending Ayushman Status Screenshot" : "Aadhaar Card Photo"} - ${file.originalname}`
             : service.name === "Ayushman Card Delete"
               ? `${fileIndex === 0 ? "Active Ayushman Card Screenshot" : "Aadhaar Card Photo"} - ${file.originalname}`
@@ -2122,18 +2178,38 @@ app.post("/admin/services", async (req, res) => {
 
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
-  const price = Number(req.body.price);
+  const isFoodLicense = name.toLowerCase() === "food license";
 
-  if (!name || !Number.isFinite(price) || price <= 0 || price > 1000000) {
+  const price = Number(req.body.price);
+  const price1 = Number(req.body.price_1_year);
+  const price5 = Number(req.body.price_5_year);
+
+  if (!name) return res.redirect("/admin?service=invalid");
+
+  if (isFoodLicense) {
+    if (
+      !Number.isFinite(price1) || price1 <= 0 || price1 > 1000000 ||
+      !Number.isFinite(price5) || price5 <= 0 || price5 > 1000000
+    ) {
+      return res.redirect("/admin?service=invalid");
+    }
+  } else if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
     return res.redirect("/admin?service=invalid");
   }
 
   try {
-    const { error } = await supabaseAdmin.from("services").insert({
-      name, description, price, is_active: true
-    });
+    const serviceData = {
+      name,
+      description,
+      price: isFoodLicense ? price1 : price,
+      price_1_year: isFoodLicense ? price1 : null,
+      price_5_year: isFoodLicense ? price5 : null,
+      is_active: true
+    };
 
+    const { error } = await supabaseAdmin.from("services").insert(serviceData);
     if (error) throw error;
+
     return res.redirect("/admin?service=added");
   } catch (err) {
     console.error("ADD SERVICE ERROR:", err);
@@ -2149,15 +2225,36 @@ app.post("/admin/services/:id/update", async (req, res) => {
 
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
-  const price = Number(req.body.price);
+  const isFoodLicense = name.toLowerCase() === "food license";
 
-  if (!name || !Number.isFinite(price) || price <= 0 || price > 1000000) {
+  const price = Number(req.body.price);
+  const price1 = Number(req.body.price_1_year);
+  const price5 = Number(req.body.price_5_year);
+
+  if (!name) return res.redirect("/admin?service=invalid");
+
+  if (isFoodLicense) {
+    if (
+      !Number.isFinite(price1) || price1 <= 0 || price1 > 1000000 ||
+      !Number.isFinite(price5) || price5 <= 0 || price5 > 1000000
+    ) {
+      return res.redirect("/admin?service=invalid");
+    }
+  } else if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
     return res.redirect("/admin?service=invalid");
   }
 
   try {
+    const serviceData = {
+      name,
+      description,
+      price: isFoodLicense ? price1 : price,
+      price_1_year: isFoodLicense ? price1 : null,
+      price_5_year: isFoodLicense ? price5 : null
+    };
+
     const { error } = await supabaseAdmin.from("services")
-      .update({ name, description, price })
+      .update(serviceData)
       .eq("id", req.params.id);
 
     if (error) throw error;
