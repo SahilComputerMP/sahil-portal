@@ -412,6 +412,44 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
 
                   </fieldset>
 
+                    <% } else if (service.name === "Aadhaar to PAN Find") { %>
+
+                    <div class="alert alert-info py-2">
+                      <strong>Service Charge: ₹35</strong>
+                      <div class="small">आधार नंबर से PAN खोजने का अनुरोध।</div>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">आधार नंबर *</label>
+                      <input type="text"
+                        name="aadhaar_number"
+                        class="form-control"
+                        placeholder="12 अंकों का आधार नंबर"
+                        inputmode="numeric"
+                        pattern="[0-9]{12}"
+                        minlength="12"
+                        maxlength="12"
+                        autocomplete="off"
+                        required>
+                    </div>
+
+                    <div class="form-check mb-3">
+                      <input class="form-check-input"
+                        type="checkbox"
+                        name="customer_consent"
+                        value="yes"
+                        id="aadhaarPanConsent<%= service.id %>"
+                        required>
+                      <label class="form-check-label"
+                        for="aadhaarPanConsent<%= service.id %>">
+                        मैं ग्राहक की स्पष्ट सहमति से यह अनुरोध जमा कर रहा हूँ।
+                      </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      PAN Find अनुरोध भेजें ₹35
+                    </button>
+
                     <% } else if (service.name === "Aadhaar Assistance - Madhya Pradesh" || service.name === "Aadhaar Assistance - Other States") { %>
 
                     <div class="mb-2">

@@ -589,6 +589,35 @@ app.post(
         return res.redirect("/retailer/dashboard?order=service-error");
       }
 
+      if (service.name === "Aadhaar to PAN Find") {
+        const aadhaarNumber = String(req.body.aadhaar_number || "").trim();
+
+        if (
+          !/^[0-9]{12}$/.test(aadhaarNumber) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        const userClient = getUserClient(req);
+        const { error: aadhaarOrderError } = await userClient.rpc(
+          "place_aadhaar_pan_order",
+          {
+            p_service_id: service.id,
+            p_aadhaar: aadhaarNumber,
+            p_consent: true
+          }
+        );
+
+        if (aadhaarOrderError) {
+          console.error("AADHAAR PAN ORDER ERROR:", aadhaarOrderError.message);
+          return res.redirect("/retailer/dashboard?order=error");
+        }
+
+        return res.redirect("/retailer/dashboard?order=success");
+      }
+
       let customerName = (req.body.customer_name || "").trim();
       let customerMobile = (req.body.customer_mobile || "").trim();
       let customerDetails = (req.body.customer_details || "").trim();
@@ -1583,6 +1612,70 @@ app.post("/admin/login", async (req, res) => {
     res.status(500).render("admin-login", {
       error: "अभी Login नहीं हो पाया। दोबारा कोशिश करें।"
     });
+  }
+});
+
+// Admin-only Aadhaar PAN Reveal
+app.post("/admin/aadhaar-pan/:orderId/reveal", async (req, res) => {
+  res.set({
+    "Cache-Control": "no-store, no-cache, must-revalidate, private",
+    "Pragma": "no-cache",
+    "Expires": "0"
+  });
+
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.status(403).json({ error: "Admin login required" });
+  }
+
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.orderId)) {
+    return res.status(400).json({ error: "Invalid order ID" });
+  }
+
+  try {
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("role,status")
+      .eq("id", req.session.user.id)
+      .single();
+
+    if (
+      profileError ||
+      !profile ||
+      profile.role !== "admin" ||
+      profile.status !== "approved"
+    ) {
+      return res.status(403).json({ error: "Approved Admin required" });
+    }
+
+    const { data: order, error: orderError } = await supabaseAdmin
+      .from("service_orders")
+      .select("id,service_name,status")
+      .eq("id", req.params.orderId)
+      .maybeSingle();
+
+    if (
+      orderError ||
+      !order ||
+      order.service_name !== "Aadhaar to PAN Find" ||
+      order.status === "rejected"
+    ) {
+      return res.status(404).json({ error: "Aadhaar request unavailable" });
+    }
+
+    const { data: aadhaar, error: revealError } = await supabaseAdmin
+      .rpc("admin_reveal_aadhaar_pan", {
+        p_order_id: req.params.orderId
+      });
+
+    if (revealError || typeof aadhaar !== "string" || !/^[0-9]{12}$/.test(aadhaar)) {
+      console.error("AADHAAR PAN REVEAL ERROR:", revealError?.message || "Invalid result");
+      return res.status(500).json({ error: "Aadhaar reveal नहीं हो पाया" });
+    }
+
+    return res.json({ aadhaar });
+  } catch (err) {
+    console.error("AADHAAR PAN ADMIN ERROR:", err.message);
+    return res.status(500).json({ error: "Request पूरी नहीं हो पाई" });
   }
 });
 
