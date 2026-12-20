@@ -937,6 +937,24 @@ app.post(
           "\nFirm Address: " + foodBusinessAddress +
           "\nCustomer consent: Yes";
 
+      } else if (service.name === "PAN to Aadhaar Find") {
+        const panNumber = String(req.body.pan_number || "").trim().toUpperCase();
+
+        if (
+          !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Request Type: PAN-Aadhaar Link Status Check" +
+          "\nPAN Number: " + panNumber +
+          "\nCustomer consent: Yes";
+
       } else {
         if (
           !customerName ||

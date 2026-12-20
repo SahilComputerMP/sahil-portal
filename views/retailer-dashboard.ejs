@@ -450,6 +450,30 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       PAN Find अनुरोध भेजें ₹35
                     </button>
 
+                    <% } else if (service.name === "PAN to Aadhaar Find") { %>
+                    <div class="alert alert-info py-2">
+                      <strong>Service Charge: ₹50</strong>
+                      <div class="small">PAN-Aadhaar लिंक स्टेटस अनुरोध।</div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">ग्राहक का PAN नंबर *</label>
+                      <input type="text" name="pan_number" class="form-control"
+                        placeholder="ABCDE1234F" maxlength="10" minlength="10"
+                        pattern="[A-Za-z0-9]{10}"
+                        style="text-transform:uppercase" autocomplete="off"
+                        oninput="this.value = this.value.toUpperCase()" required>
+                    </div>
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox"
+                        name="customer_consent" value="yes"
+                        id="panAadhaarConsent<%= service.id %>" required>
+                      <label class="form-check-label" for="panAadhaarConsent<%= service.id %>">
+                        मैं ग्राहक की स्पष्ट सहमति से PAN-Aadhaar लिंक स्टेटस जाँचने का अनुरोध कर रहा हूँ।
+                      </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                      लिंक स्टेटस अनुरोध भेजें ₹50
+                    </button>
                     <% } else if (service.name === "Aadhaar Assistance - Madhya Pradesh" || service.name === "Aadhaar Assistance - Other States") { %>
 
                     <div class="mb-2">
