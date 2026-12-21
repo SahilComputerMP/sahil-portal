@@ -17,10 +17,23 @@
           <span class="badge bg-danger">Rejected</span>
         <% } else if (order.status === "processing") { %>
           <span class="badge bg-primary">Processing</span>
+        <% } else if (order.status === "cancelled") { %>
+          <span class="badge bg-secondary">Cancelled</span>
         <% } else { %>
           <span class="badge bg-warning text-dark">Pending</span>
         <% } %>
       </p>
+
+      <% if (order.status === "pending") { %>
+        <form method="POST"
+              action="/retailer/service-orders/<%= order.id %>/cancel"
+              onsubmit="return confirm('क्या आप यह Service Order Cancel करना चाहते हैं? पूरी राशि आपके Wallet में वापस कर दी जाएगी।');"
+              class="mt-2 mb-3">
+          <button type="submit" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-x-circle"></i> Cancel Service
+          </button>
+        </form>
+      <% } %>
       <div class="mt-3 p-3 rounded-3" style="background:#f5f8fc">
         <b class="d-block mb-3">Order Tracking History</b>
         <div class="d-flex flex-column gap-3">
@@ -36,6 +49,8 @@
                     <span class="text-success">● Order Completed</span>
                   <% } else if (item.new_status === "rejected") { %>
                     <span class="text-danger">● Order Rejected / Refund</span>
+                  <% } else if (item.new_status === "cancelled") { %>
+                    <span class="text-secondary">● Order Cancelled / Wallet Refund</span>
                   <% } else { %>
                     <%= item.new_status %>
                   <% } %>

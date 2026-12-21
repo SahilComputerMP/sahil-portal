@@ -27,6 +27,17 @@
       <div class="card-body">
         <h4 class="fw-bold mb-1">My Service Orders</h4>
         <p class="text-muted small mb-3">अपने सभी Service Orders और उनका Status यहाँ देखें।</p>
+
+        <% if (typeof cancelMessage !== "undefined" && cancelMessage === "success") { %>
+          <div class="alert alert-success">
+            Service Cancel हो गई है और पूरी राशि Wallet में वापस आ गई है।
+          </div>
+        <% } else if (typeof cancelMessage !== "undefined" && cancelMessage === "error") { %>
+          <div class="alert alert-danger">
+            Service Cancel नहीं हो पाई। हो सकता है Order Pending न हो। कृपया Refresh करके Status जाँचें।
+          </div>
+        <% } %>
+
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <button type="button" id="refreshOrders" class="btn btn-primary btn-sm">
             <i class="bi bi-arrow-clockwise"></i> Refresh Orders

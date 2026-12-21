@@ -1586,7 +1586,7 @@ app.get("/retailer/service-orders", async (req, res) => {
       history: history.filter(item => item.order_id === order.id)
     }));
 
-    res.render("retailer-service-orders", { orders: ordersWithHistory });
+    res.render("retailer-service-orders", { orders: ordersWithHistory, cancelMessage: req.query.cancel || "" });
   } catch (err) {
     console.error("RETAILER ORDERS PAGE ERROR:", err);
     res.status(500).send("Service Orders खोलने में समस्या हुई।");
@@ -1632,6 +1632,33 @@ app.get("/retailer/service-orders/refresh", async (req, res) => {
   } catch (err) {
     console.error("RETAILER ORDERS REFRESH ERROR:", err);
     res.status(500).send("Orders refresh में समस्या हुई।");
+  }
+});
+
+// Retailer Cancel Pending Service Order
+app.post("/retailer/service-orders/:id/cancel", async (req, res) => {
+  if (!req.session.user || req.session.user.role !== "retailer") {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const userClient = getUserClient(req);
+
+    const { data, error } = await userClient.rpc(
+      "retailer_cancel_service_order",
+      { p_order_id: req.params.id }
+    );
+
+    if (error) throw error;
+
+    if (data !== true) {
+      throw new Error("Cancellation was not confirmed");
+    }
+
+    return res.redirect("/retailer/service-orders?cancel=success");
+  } catch (err) {
+    console.error("RETAILER CANCEL ORDER ERROR:", err);
+    return res.redirect("/retailer/service-orders?cancel=error");
   }
 });
 

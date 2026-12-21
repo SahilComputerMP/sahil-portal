@@ -70,6 +70,7 @@ const pendingCount = allOrders.filter(o => o.status === "pending").length;
 const processingCount = allOrders.filter(o => o.status === "processing").length;
 const completedCount = allOrders.filter(o => o.status === "completed").length;
 const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
+const cancelledCount = allOrders.filter(o => o.status === "cancelled").length;
 %>
 
 <div class="row g-2 mb-4">
@@ -78,6 +79,7 @@ const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">PROCESSING</div><div class="stat text-primary"><%= processingCount %></div></div></div>
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">COMPLETED</div><div class="stat text-success"><%= completedCount %></div></div></div>
 <div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">REJECTED</div><div class="stat text-danger"><%= rejectedCount %></div></div></div>
+<div class="col-6 col-md-3"><div class="card p-3"><div class="small-label">CANCELLED</div><div class="stat text-secondary"><%= cancelledCount %></div></div></div>
 </div>
 
 <div class="card p-3 mb-3">
@@ -92,6 +94,7 @@ const rejectedCount = allOrders.filter(o => o.status === "rejected").length;
 <option value="processing">Processing</option>
 <option value="completed">Completed</option>
 <option value="rejected">Rejected</option>
+<option value="cancelled">Cancelled</option>
 </select>
 </div>
 </div>
@@ -133,6 +136,8 @@ data-search="<%= searchText.replace(/"/g, '&quot;') %>">
 <span class="badge bg-success">Completed</span>
 <% } else if(order.status === "rejected") { %>
 <span class="badge bg-danger">Rejected</span>
+<% } else if(order.status === "cancelled") { %>
+<span class="badge bg-secondary">Cancelled</span>
 <% } else { %>
 <span class="badge bg-warning text-dark"><%= order.status %></span>
 <% } %>
@@ -249,6 +254,7 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <% }); %>
 <% } %>
 
+<% if(order.status !== "cancelled") { %>
 <form method="POST" action="/admin/service-orders/<%= order.id %>/result" enctype="multipart/form-data" class="border rounded p-3 mt-3">
 <label class="form-label fw-semibold">Result Message / Error</label>
 <textarea name="result_text" class="form-control mb-2" rows="3" placeholder="काम का Result या Error लिखें"><%= order.service_result_text || "" %></textarea>
@@ -257,6 +263,7 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <div class="small text-muted mb-2">PDF, JPG, PNG या WEBP; अधिकतम 10 MB प्रति फाइल। एक साथ अधिकतम 6 फाइलें। पुरानी फाइलें सुरक्षित रहेंगी।</div>
 <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-cloud-upload"></i> Result सेव करें</button>
 </form>
+<% } %>
 
 <% if(order.admin_note) { %>
 <p class="mt-3 mb-1"><b>Admin Note:</b> <%= order.admin_note %></p>
