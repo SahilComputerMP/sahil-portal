@@ -1033,6 +1033,26 @@ app.post(
           "\nPAN Number: " + panNumber +
           "\nCustomer consent: Yes";
 
+      } else if (service.name === "Mobile Number Information") {
+        const mobileNumber = String(req.body.mobile_number || "").trim();
+
+        if (
+          !/^[0-9]{10}$/.test(mobileNumber) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0 ||
+          Number(service.price) !== 35
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Request Type: Authorized Mobile Number Information" +
+          "\nMobile Number: " + mobileNumber +
+          "\nInformation Scope: Operator, telecom circle and number validity only, where lawfully available" +
+          "\nCustomer consent: Yes";
+
       } else {
         if (
           !customerName ||

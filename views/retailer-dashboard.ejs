@@ -450,6 +450,33 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       PAN Find अनुरोध भेजें ₹35
                     </button>
 
+                    <% } else if (service.name === "Mobile Number Information") { %>
+                    <div class="alert alert-info py-2">
+                      <strong>Service Charge: ₹35</strong>
+                      <div class="small">
+                        अधिकृत स्रोत से उपलब्ध ऑपरेटर, टेलीकॉम सर्किल और नंबर वैधता की जानकारी हेतु अनुरोध।
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Type Mobile Number *</label>
+                      <input type="tel" name="mobile_number" class="form-control"
+                        placeholder="10 अंकों का मोबाइल नंबर दर्ज करें"
+                        inputmode="numeric" minlength="10" maxlength="10"
+                        pattern="[0-9]{10}" autocomplete="off" required>
+                    </div>
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox"
+                        name="customer_consent" value="yes"
+                        id="mobileInfoConsent<%= service.id %>" required>
+                      <label class="form-check-label"
+                        for="mobileInfoConsent<%= service.id %>">
+                        मैं ग्राहक की स्पष्ट सहमति से यह अनुरोध जमा कर रहा हूँ।
+                      </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                      ₹35 देकर अनुरोध भेजें
+                    </button>
+
                     <% } else if (service.name === "PAN to Aadhaar Find") { %>
                     <div class="alert alert-info py-2">
                       <strong>Service Charge: ₹50</strong>
