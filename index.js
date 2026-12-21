@@ -581,7 +581,7 @@ app.post(
     try {
       const { data: service, error: serviceError } = await supabaseAdmin
         .from("services")
-        .select("id,name,is_active")
+        .select("id,name,price,is_active")
         .eq("id", req.params.id)
         .maybeSingle();
 
@@ -935,6 +935,51 @@ app.post(
           "\nEmail: " + foodEmail +
           "\nFirm Name: " + foodFirmName +
           "\nFirm Address: " + foodBusinessAddress +
+          "\nCustomer consent: Yes";
+
+      } else if (service.name === "Ayushman Card Download All State") {
+        const searchType = String(req.body.ayushman_search_type || "").trim();
+        const searchValue = String(req.body.ayushman_search_value || "").trim();
+        const ayushmanState = String(req.body.ayushman_state || "").trim();
+
+        const allowedStates = [
+          "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+          "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+          "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh",
+          "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+          "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+          "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
+          "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
+          "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+          "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+        ];
+
+        const searchRules = {
+          "Aadhaar Number": /^[0-9]{12}$/,
+          "PM-JAY ID / Card No": /^[A-Za-z0-9/-]{3,40}$/,
+          "Ration Card Number": /^[A-Za-z0-9/-]{4,30}$/,
+          "ABHA ID": /^[0-9]{14}$/,
+          "Mobile Number": /^[0-9]{10}$/
+        };
+
+        if (
+          Number(service.price) !== 80 ||
+          !Object.prototype.hasOwnProperty.call(searchRules, searchType) ||
+          !searchRules[searchType].test(searchValue) ||
+          !allowedStates.includes(ayushmanState) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Request Type: Ayushman Card Download" +
+          "\nSearch Type: " + searchType +
+          "\nSearch Value: " + searchValue +
+          "\nState: " + ayushmanState +
           "\nCustomer consent: Yes";
 
       } else if (service.name === "Ration to Aadhaar Find") {

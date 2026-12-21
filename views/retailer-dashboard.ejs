@@ -545,6 +545,94 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       लिंक स्टेटस अनुरोध भेजें ₹230
                     </button>
 
+                    <% } else if (service.name === "Ayushman Card Download All State") { %>
+                    <div class="alert alert-info py-2">
+                      <strong>Service Charge: ₹80</strong>
+                      <div class="small">Ayushman Card खोजने के लिए एक विकल्प चुनें और संबंधित जानकारी भरें।</div>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Search Type चुनें *</label>
+                      <select name="ayushman_search_type"
+                        class="form-select ayushman-search-type"
+                        data-input-id="ayushmanSearchValue<%= service.id %>" required>
+                        <option value="">-- Search Type चुनें --</option>
+                        <option value="Aadhaar Number">Aadhaar Number</option>
+                        <option value="PM-JAY ID / Card No">PM-JAY ID / Card No</option>
+                        <option value="Ration Card Number">Ration Card Number</option>
+                        <option value="ABHA ID">ABHA ID</option>
+                        <option value="Mobile Number">Mobile Number</option>
+                      </select>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">चुने गए प्रकार का नंबर दर्ज करें *</label>
+                      <input type="text" name="ayushman_search_value"
+                        id="ayushmanSearchValue<%= service.id %>"
+                        class="form-control"
+                        placeholder="पहले Search Type चुनें"
+                        autocomplete="off" maxlength="40" required>
+                      <div class="form-text ayushman-search-help">
+                        Search Type चुनने के बाद यहाँ नंबर दर्ज करें।
+                      </div>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">राज्य / केंद्र शासित प्रदेश चुनें *</label>
+                      <select name="ayushman_state" class="form-select" required>
+                        <option value="">-- राज्य चुनें --</option>
+                        <option value="Andhra Pradesh">Andhra Pradesh</option>
+                        <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                        <option value="Assam">Assam</option>
+                        <option value="Bihar">Bihar</option>
+                        <option value="Chhattisgarh">Chhattisgarh</option>
+                        <option value="Goa">Goa</option>
+                        <option value="Gujarat">Gujarat</option>
+                        <option value="Haryana">Haryana</option>
+                        <option value="Himachal Pradesh">Himachal Pradesh</option>
+                        <option value="Jharkhand">Jharkhand</option>
+                        <option value="Karnataka">Karnataka</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Madhya Pradesh">Madhya Pradesh</option>
+                        <option value="Maharashtra">Maharashtra</option>
+                        <option value="Manipur">Manipur</option>
+                        <option value="Meghalaya">Meghalaya</option>
+                        <option value="Mizoram">Mizoram</option>
+                        <option value="Nagaland">Nagaland</option>
+                        <option value="Odisha">Odisha</option>
+                        <option value="Punjab">Punjab</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                        <option value="Sikkim">Sikkim</option>
+                        <option value="Tamil Nadu">Tamil Nadu</option>
+                        <option value="Telangana">Telangana</option>
+                        <option value="Tripura">Tripura</option>
+                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                        <option value="Uttarakhand">Uttarakhand</option>
+                        <option value="West Bengal">West Bengal</option>
+                        <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                        <option value="Chandigarh">Chandigarh</option>
+                        <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
+                        <option value="Delhi">Delhi</option>
+                        <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                        <option value="Ladakh">Ladakh</option>
+                        <option value="Lakshadweep">Lakshadweep</option>
+                        <option value="Puducherry">Puducherry</option>
+                      </select>
+                    </div>
+
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox"
+                        name="customer_consent" value="yes"
+                        id="ayushmanConsent<%= service.id %>" required>
+                      <label class="form-check-label" for="ayushmanConsent<%= service.id %>">
+                        मैं ग्राहक की स्पष्ट सहमति से Ayushman Card अनुरोध जमा कर रहा हूँ।
+                      </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      चेक करें और अनुरोध भेजें ₹80
+                    </button>
+
                     <% } else if (service.name === "Aadhaar Assistance - Madhya Pradesh" || service.name === "Aadhaar Assistance - Other States") { %>
 
                     <div class="mb-2">
@@ -1182,6 +1270,71 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
   });
 })();
 </script>
+<script>
+(function () {
+  document.querySelectorAll(".ayushman-search-type").forEach(function (select) {
+    const input = document.getElementById(select.dataset.inputId);
+    const help = input && input.parentElement.querySelector(".ayushman-search-help");
+    if (!input) return;
+
+    function updateSearchInput() {
+      const rules = {
+        "Aadhaar Number": {
+          placeholder: "12 अंकों का Aadhaar Number",
+          pattern: "[0-9]{12}",
+          min: 12, max: 12,
+          help: "Aadhaar Number ठीक 12 अंकों का होना चाहिए।"
+        },
+        "PM-JAY ID / Card No": {
+          placeholder: "PM-JAY ID / Card Number",
+          pattern: "[A-Za-z0-9/-]{3,40}",
+          min: 3, max: 40,
+          help: "3 से 40 अक्षर, अंक, / या - दर्ज करें।"
+        },
+        "Ration Card Number": {
+          placeholder: "Ration Card Number",
+          pattern: "[A-Za-z0-9/-]{4,30}",
+          min: 4, max: 30,
+          help: "4 से 30 अक्षर, अंक, / या - दर्ज करें।"
+        },
+        "ABHA ID": {
+          placeholder: "14 अंकों का ABHA ID",
+          pattern: "[0-9]{14}",
+          min: 14, max: 14,
+          help: "ABHA ID के 14 अंक दर्ज करें।"
+        },
+        "Mobile Number": {
+          placeholder: "10 अंकों का Mobile Number",
+          pattern: "[0-9]{10}",
+          min: 10, max: 10,
+          help: "10 अंकों का मोबाइल नंबर दर्ज करें।"
+        }
+      };
+
+      const rule = rules[select.value];
+      input.value = "";
+      if (!rule) {
+        input.placeholder = "पहले Search Type चुनें";
+        input.removeAttribute("pattern");
+        input.minLength = 0;
+        input.maxLength = 40;
+        if (help) help.textContent = "Search Type चुनने के बाद यहाँ नंबर दर्ज करें।";
+        return;
+      }
+
+      input.placeholder = rule.placeholder;
+      input.pattern = rule.pattern;
+      input.minLength = rule.min;
+      input.maxLength = rule.max;
+      if (help) help.textContent = rule.help;
+    }
+
+    select.addEventListener("change", updateSearchInput);
+    updateSearchInput();
+  });
+})();
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
