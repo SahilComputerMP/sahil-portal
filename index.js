@@ -937,6 +937,39 @@ app.post(
           "\nFirm Address: " + foodBusinessAddress +
           "\nCustomer consent: Yes";
 
+      } else if (service.name === "Ration to Aadhaar Find") {
+        const rationNumber = String(req.body.ration_number || "").trim();
+        const rationState = String(req.body.ration_state || "").trim();
+
+        const allowedStates = [
+          "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+          "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+          "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh",
+          "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+          "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+          "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
+          "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
+          "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+          "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+        ];
+
+        if (
+          !/^[A-Za-z0-9/-]{4,30}$/.test(rationNumber) ||
+          !allowedStates.includes(rationState) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Request Type: Authorized Ration Card Aadhaar Link Check" +
+          "\nRation Card Number: " + rationNumber +
+          "\nState: " + rationState +
+          "\nCustomer consent: Yes";
+
       } else if (service.name === "PAN to Aadhaar Find") {
         const panNumber = String(req.body.pan_number || "").trim().toUpperCase();
 
