@@ -1015,6 +1015,59 @@ app.post(
           "\nState: " + rationState +
           "\nCustomer consent: Yes";
 
+      } else if (service.name === "Birth / Death Certificate PDF Download") {
+        const certificateType = String(req.body.certificate_type || "").trim();
+        const certificateName = String(req.body.certificate_name || "").trim();
+        const registrationNumber = String(req.body.registration_number || "").trim();
+        const certificateDate = String(req.body.certificate_date || "").trim();
+        const certificateState = String(req.body.certificate_state || "").trim();
+
+        const dateParts = certificateDate.split("-").map(Number);
+        const parsedDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+        const validDate =
+          /^\d{4}-\d{2}-\d{2}$/.test(certificateDate) &&
+          dateParts.length === 3 &&
+          parsedDate.getUTCFullYear() === dateParts[0] &&
+          parsedDate.getUTCMonth() === dateParts[1] - 1 &&
+          parsedDate.getUTCDate() === dateParts[2] &&
+          certificateDate <= new Date().toISOString().slice(0, 10);
+
+        const allowedStates = [
+          "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+          "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+          "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh",
+          "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+          "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+          "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
+          "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
+          "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+          "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+        ];
+
+        if (
+          !["Birth", "Death"].includes(certificateType) ||
+          !certificateName ||
+          certificateName.length > 100 ||
+          !/^[A-Za-z0-9/-]{3,40}$/.test(registrationNumber) ||
+          !validDate ||
+          !allowedStates.includes(certificateState) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 0 ||
+          Number(service.price) !== 200
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        customerName = "";
+        customerMobile = "";
+        customerDetails =
+          "Request Type: Authorized " + certificateType + " Certificate PDF" +
+          "\nName: " + certificateName +
+          "\nRegistration Number: " + registrationNumber +
+          "\n" + (certificateType === "Birth" ? "Birth Date: " : "Death Date: ") + certificateDate +
+          "\nState: " + certificateState +
+          "\nCustomer consent: Yes";
+
       } else if (service.name === "PAN to Aadhaar Find") {
         const panNumber = String(req.body.pan_number || "").trim().toUpperCase();
 
