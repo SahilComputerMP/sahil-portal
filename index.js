@@ -250,6 +250,22 @@ app.get("/", (req, res) => {
   res.render("index");
 });
 
+app.get("/about", (req, res) => {
+  res.render("about");
+});
+
+app.get("/privacy-policy", (req, res) => {
+  res.render("privacy-policy");
+});
+
+app.get("/terms-and-conditions", (req, res) => {
+  res.render("terms-and-conditions");
+});
+
+app.get("/disclaimer", (req, res) => {
+  res.render("disclaimer");
+});
+
 app.get("/retailer/register", (req, res) => {
   res.render("retailer-register", { error: null, success: null });
 });
