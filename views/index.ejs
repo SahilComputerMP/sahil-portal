@@ -16,6 +16,9 @@ header h1{margin:5px;font-size:27px}
 .formbox{background:white;padding:20px;border-radius:14px;margin-top:25px}
 input,select,textarea{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
 .submit{background:#159447;color:white;border:0;padding:14px;width:100%;border-radius:8px;font-size:17px}
+.consent-note{font-size:14px;line-height:1.6;color:#444;margin:10px 0}
+.consent-row{display:flex;align-items:flex-start;gap:9px;font-size:14px;line-height:1.5;margin:12px 0}
+.consent-row input{width:auto;margin:3px 0 0;flex-shrink:0}
 .contact{display:block;background:#0879dc;color:white;text-align:center;padding:15px;border-radius:9px;text-decoration:none;margin-top:18px}
 footer{background:#052d70;color:white;text-align:center;padding:20px}
 </style>
@@ -50,6 +53,11 @@ ONLINE SERVICES CENTER
 <input id="mobile" type="tel" placeholder="मोबाइल नंबर लिखें" required>
 <input type="hidden" id="service" value="">
 <textarea id="details" placeholder="अपनी समस्या या जानकारी लिखें"></textarea>
+<p class="consent-note">आपके द्वारा दी गई जानकारी आवेदन के लिए WhatsApp के माध्यम से SAHIL COMPUTER को भेजी जाएगी। जानकारी के उपयोग और साझा करने के बारे में जानने के लिए <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy पढ़ें</a>।</p>
+<label class="consent-row">
+<input type="checkbox" id="whatsappConsent" required>
+<span>मैं सहमत हूँ कि मेरी दी गई जानकारी WhatsApp के माध्यम से SAHIL COMPUTER को भेजी जाए।</span>
+</label>
 <button class="submit" type="submit">WhatsApp पर आवेदन भेजें</button>
 </form>
 </div>
@@ -83,7 +91,9 @@ let n=document.getElementById('name').value;
 let m=document.getElementById('mobile').value;
 let s=document.getElementById('service').value;
 let d=document.getElementById('details').value;
+let consent=document.getElementById('whatsappConsent').checked;
 if(!s){alert('पहले ऊपर से अपनी सेवा चुनें।');return;}
+if(!consent){alert('कृपया WhatsApp पर जानकारी भेजने के लिए अपनी सहमति दें।');return;}
 let msg="नया ऑनलाइन आवेदन\nनाम: "+n+"\nमोबाइल: "+m+"\nसेवा: "+s+"\nजानकारी: "+d;
 window.open("https://wa.me/919691743844?text="+encodeURIComponent(msg),"_blank");
 }
