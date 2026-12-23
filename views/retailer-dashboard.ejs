@@ -191,7 +191,32 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                 </button>
                 <h5><%= service.name %></h5>
                 <p class="text-muted"><%= service.description || "Online Service" %></p>
-                <h5 class="text-primary">₹<%= Number(service.price).toFixed(2) %></h5>
+                <% if (service.name.toLowerCase() === "food license") { %>
+                  <div class="small mb-2">
+                    1 वर्ष:
+                    <% if (service.offer_is_active && service.effective_price_1_year < Number(service.price_1_year)) { %>
+                      <del class="text-muted">₹<%= Number(service.price_1_year).toFixed(2) %></del>
+                      <strong class="text-success">₹<%= Number(service.effective_price_1_year).toFixed(2) %></strong>
+                    <% } else { %>
+                      <strong class="text-primary">₹<%= Number(service.price_1_year).toFixed(2) %></strong>
+                    <% } %>
+                    <br>
+                    5 वर्ष:
+                    <% if (service.offer_is_active && service.effective_price_5_year < Number(service.price_5_year)) { %>
+                      <del class="text-muted">₹<%= Number(service.price_5_year).toFixed(2) %></del>
+                      <strong class="text-success">₹<%= Number(service.effective_price_5_year).toFixed(2) %></strong>
+                    <% } else { %>
+                      <strong class="text-primary">₹<%= Number(service.price_5_year).toFixed(2) %></strong>
+                    <% } %>
+                  </div>
+                <% } else if (service.offer_is_active && service.effective_price < Number(service.price)) { %>
+                  <h5 class="mb-0">
+                    <del class="text-muted fs-6">₹<%= Number(service.price).toFixed(2) %></del>
+                    <strong class="text-success">₹<%= Number(service.effective_price).toFixed(2) %></strong>
+                  </h5>
+                <% } else { %>
+                  <h5 class="text-primary">₹<%= Number(service.price).toFixed(2) %></h5>
+                <% } %>
                 <button class="btn btn-outline-primary w-100"
                   type="button" data-service-open="<%= service.id %>"
                   aria-expanded="false">
@@ -249,8 +274,8 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                       <label class="form-label">लाइसेंस की अवधि *</label>
                       <select name="food_validity" class="form-select" required>
                         <option value="">अवधि चुनें</option>
-                        <option value="1">1 वर्ष – ₹130</option>
-                        <option value="5">5 वर्ष – ₹400</option>
+                        <option value="1">1 वर्ष – <% if (service.offer_is_active && service.effective_price_1_year < Number(service.price_1_year)) { %>₹<%= Number(service.effective_price_1_year).toFixed(2) %> (पहले ₹<%= Number(service.price_1_year).toFixed(2) %>)<% } else { %>₹<%= Number(service.price_1_year).toFixed(2) %><% } %></option>
+                        <option value="5">5 वर्ष – <% if (service.offer_is_active && service.effective_price_5_year < Number(service.price_5_year)) { %>₹<%= Number(service.effective_price_5_year).toFixed(2) %> (पहले ₹<%= Number(service.price_5_year).toFixed(2) %>)<% } else { %>₹<%= Number(service.price_5_year).toFixed(2) %><% } %></option>
                       </select>
                       <small class="text-muted">चुनी गई अवधि के अनुसार Wallet से शुल्क कटेगा।</small>
                     </div>

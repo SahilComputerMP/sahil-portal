@@ -256,7 +256,7 @@
             <form method="POST" action="/admin/services">
               <div class="mb-3">
                 <label class="form-label">Service का नाम</label>
-                <input type="text" name="name" class="form-control" required placeholder="जैसे PAN Card">
+                <input type="text" name="name" id="addServiceName" class="form-control" required placeholder="जैसे PAN Card">
               </div>
               <div class="mb-3">
                 <label class="form-label">जानकारी</label>
@@ -266,15 +266,47 @@
                 <label class="form-label">सामान्य Service Price (₹)</label>
                 <input type="number" name="price" class="form-control" min="0.01" step="0.01" placeholder="सामान्य Service के लिए">
               </div>
-              <div class="mb-3">
-                <label class="form-label">Food License – 1 वर्ष की कीमत (₹)</label>
-                <input type="number" name="price_1_year" class="form-control" min="0.01" step="0.01" placeholder="जैसे 130">
+              <div class="food-license-fields" style="display:none">
+                <div class="mb-3">
+                  <label class="form-label">Food License – 1 वर्ष की कीमत (₹)</label>
+                  <input type="number" name="price_1_year" class="form-control" min="0.01" step="0.01" placeholder="जैसे 130">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Food License – 5 वर्ष की कीमत (₹)</label>
+                  <input type="number" name="price_5_year" class="form-control" min="0.01" step="0.01" placeholder="जैसे 400">
+                </div>
+              </div>
+              <hr>
+              <h6>Offer Settings (वैकल्पिक)</h6>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="offer_enabled" value="true" id="addOfferEnabled">
+                <label class="form-check-label" for="addOfferEnabled">Offer चालू करें</label>
               </div>
               <div class="mb-3">
-                <label class="form-label">Food License – 5 वर्ष की कीमत (₹)</label>
-                <input type="number" name="price_5_year" class="form-control" min="0.01" step="0.01" placeholder="जैसे 400">
+                <label class="form-label">सामान्य Service Offer Price (₹)</label>
+                <input type="number" name="offer_price" class="form-control" min="0.01" step="0.01" placeholder="Discount वाली कीमत">
               </div>
-              <small class="text-muted">Food License जोड़ते समय नाम ठीक "Food License" रखें और दोनों अवधि की कीमत भरें। अन्य Services के लिए केवल सामान्य Service Price भरें।</small>
+              <div class="food-license-fields" style="display:none">
+                <div class="mb-3">
+                  <label class="form-label">Food License – 1 वर्ष Offer Price (₹)</label>
+                  <input type="number" name="offer_price_1_year" class="form-control" min="0.01" step="0.01">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Food License – 5 वर्ष Offer Price (₹)</label>
+                  <input type="number" name="offer_price_5_year" class="form-control" min="0.01" step="0.01">
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Offer शुरू होने का समय</label>
+                <input type="datetime-local" name="offer_starts_at" class="form-control">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Offer समाप्त होने का समय</label>
+                <input type="datetime-local" name="offer_ends_at" class="form-control">
+              </div>
+              <small class="text-muted">Offer की तारीख खाली रखने पर उस तरफ समय की कोई सीमा नहीं होगी। Offer तभी लागू होगा जब Offer चालू हो और निर्धारित समय के अंदर हो।</small>
+              <hr>
+              <small class="text-muted">Food License जोड़ते समय नाम ठीक "Food License" रखें और दोनों अवधि की सामान्य कीमत भरें। अन्य Services के लिए केवल सामान्य Service Price भरें।</small>
               <button class="btn btn-primary">Add Service</button>
             </form>
           </div>
@@ -309,14 +341,45 @@
                     <label class="form-label">सामान्य Service Price (₹)</label>
                     <input type="number" name="price" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price %>">
                   </div>
-                  <div class="mb-2">
-                    <label class="form-label">Food License – 1 वर्ष (₹)</label>
-                    <input type="number" name="price_1_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price_1_year || '' %>">
+                  <% if ((service.name || "").trim().toLowerCase() === "food license") { %>
+                    <div class="mb-2">
+                      <label class="form-label">Food License – 1 वर्ष (₹)</label>
+                      <input type="number" name="price_1_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price_1_year || '' %>">
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">Food License – 5 वर्ष (₹)</label>
+                      <input type="number" name="price_5_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price_5_year || '' %>">
+                    </div>
+                  <% } %>
+                  <hr>
+                  <h6>Offer Settings</h6>
+                  <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="offer_enabled" value="true" id="offerEnabled<%= service.id %>" <%= service.offer_enabled ? "checked" : "" %>>
+                    <label class="form-check-label" for="offerEnabled<%= service.id %>">Offer चालू करें</label>
                   </div>
                   <div class="mb-2">
-                    <label class="form-label">Food License – 5 वर्ष (₹)</label>
-                    <input type="number" name="price_5_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.price_5_year || '' %>">
+                    <label class="form-label">सामान्य Service Offer Price (₹)</label>
+                    <input type="number" name="offer_price" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.offer_price || '' %>">
                   </div>
+                  <% if ((service.name || "").trim().toLowerCase() === "food license") { %>
+                    <div class="mb-2">
+                      <label class="form-label">Food License – 1 वर्ष Offer Price (₹)</label>
+                      <input type="number" name="offer_price_1_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.offer_price_1_year || '' %>">
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label">Food License – 5 वर्ष Offer Price (₹)</label>
+                      <input type="number" name="offer_price_5_year" class="form-control form-control-sm" min="0.01" step="0.01" value="<%= service.offer_price_5_year || '' %>">
+                    </div>
+                  <% } %>
+                  <div class="mb-2">
+                    <label class="form-label">Offer शुरू होने का समय</label>
+                    <input type="datetime-local" name="offer_starts_at" class="form-control form-control-sm" value="<%= service.offer_starts_at ? new Date(service.offer_starts_at).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).replace(' ', 'T').slice(0, 16) : '' %>">
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label">Offer समाप्त होने का समय</label>
+                    <input type="datetime-local" name="offer_ends_at" class="form-control form-control-sm" value="<%= service.offer_ends_at ? new Date(service.offer_ends_at).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).replace(' ', 'T').slice(0, 16) : '' %>">
+                  </div>
+                  <small class="text-muted">Offer की तारीख खाली रखने पर उस तरफ समय की कोई सीमा नहीं होगी।</small>
                   <button class="btn btn-primary btn-sm">Update Service</button>
                 </form>
 
@@ -427,6 +490,27 @@
     <% }); %>
 
   </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const nameInput = document.getElementById("addServiceName");
+  const addForm = nameInput ? nameInput.closest("form") : null;
+
+  function toggleFoodLicenseFields() {
+    if (!nameInput || !addForm) return;
+    const isFoodLicense = nameInput.value.trim().toLowerCase() === "food license";
+    addForm.querySelectorAll(".food-license-fields").forEach(function (field) {
+      field.style.display = isFoodLicense ? "" : "none";
+    });
+  }
+
+  if (nameInput) {
+    nameInput.addEventListener("input", toggleFoodLicenseFields);
+    toggleFoodLicenseFields();
+  }
+});
+</script>
 
 </body>
 </html>

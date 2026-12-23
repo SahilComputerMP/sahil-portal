@@ -963,7 +963,6 @@ app.post(
         };
 
         if (
-          Number(service.price) !== 80 ||
           !Object.prototype.hasOwnProperty.call(searchRules, searchType) ||
           !searchRules[searchType].test(searchValue) ||
           !allowedStates.includes(ayushmanState) ||
@@ -1052,8 +1051,7 @@ app.post(
           !validDate ||
           !allowedStates.includes(certificateState) ||
           req.body.customer_consent !== "yes" ||
-          files.length !== 0 ||
-          Number(service.price) !== 200
+          files.length !== 0
         ) {
           return res.redirect("/retailer/dashboard?order=details-error");
         }
@@ -1092,8 +1090,7 @@ app.post(
         if (
           !/^[0-9]{10}$/.test(mobileNumber) ||
           req.body.customer_consent !== "yes" ||
-          files.length !== 0 ||
-          Number(service.price) !== 35
+          files.length !== 0
         ) {
           return res.redirect("/retailer/dashboard?order=details-error");
         }
@@ -1479,11 +1476,7 @@ app.post(
         );
       }
 
-      if (Number(service.price) !== 35) {
-        return res.status(409).send(
-          "Manual PAN Service की Database फीस ₹35 नहीं है। Admin से कीमत ₹35 अपडेट करवाएँ। कोई पैसा नहीं काटा गया।"
-        );
-      }
+
 
       const retailerId = req.session.user.id;
       const documents = [];
@@ -1592,7 +1585,7 @@ app.get("/retailer/dashboard", async (req, res) => {
 
     const { data: services, error: servicesError } = await userClient
       .from("services")
-      .select("id,name,description,price")
+      .select("id,name,description,price,price_1_year,price_5_year,offer_price,offer_price_1_year,offer_price_5_year,offer_enabled,offer_starts_at,offer_ends_at")
       .eq("is_active", true)
       .order("name");
 
@@ -1610,11 +1603,39 @@ app.get("/retailer/dashboard", async (req, res) => {
       console.error("SERVICE ORDERS LOAD ERROR:", ordersError);
     }
 
+    const offerNow = Date.now();
+    const servicesForView = (services || []).map(service => {
+      const starts = !service.offer_starts_at ||
+        new Date(service.offer_starts_at).getTime() <= offerNow;
+      const ends = !service.offer_ends_at ||
+        new Date(service.offer_ends_at).getTime() >= offerNow;
+      const offerActive = service.offer_enabled === true && starts && ends;
+
+      const basePrice = Number(service.price);
+      const offerPrice = Number(service.offer_price);
+
+      const base1 = Number(service.price_1_year);
+      const offer1 = Number(service.offer_price_1_year);
+      const base5 = Number(service.price_5_year);
+      const offer5 = Number(service.offer_price_5_year);
+
+      return {
+        ...service,
+        offer_is_active: offerActive,
+        effective_price: offerActive && Number.isFinite(offerPrice) &&
+          offerPrice > 0 && offerPrice < basePrice ? offerPrice : basePrice,
+        effective_price_1_year: offerActive && Number.isFinite(offer1) &&
+          offer1 > 0 && offer1 < base1 ? offer1 : base1,
+        effective_price_5_year: offerActive && Number.isFinite(offer5) &&
+          offer5 > 0 && offer5 < base5 ? offer5 : base5
+      };
+    });
+
     retailer.email = retailer.email || req.session.user.email || null;
     res.render("retailer-dashboard", {
       retailer,
       transactions: transactions || [],
-      services: services || [],
+      services: servicesForView,
       orders: orders || [],
       walletMessage: req.query.wallet || "",
       orderMessage: req.query.order || ""
@@ -2203,7 +2224,7 @@ app.get("/admin", async (req, res) => {
 
     const { data: services, error: servicesError } = await supabaseAdmin
       .from("services")
-      .select("id,name,description,price,is_active,created_at")
+      .select("id,name,description,price,price_1_year,price_5_year,offer_price,offer_price_1_year,offer_price_5_year,offer_enabled,offer_starts_at,offer_ends_at,is_active,created_at")
       .order("created_at", { ascending: false });
 
     if (servicesError) throw servicesError;
@@ -2459,6 +2480,66 @@ app.post("/admin/wallet/:id/process", async (req, res) => {
   }
 });
 
+// Validate and prepare Admin offer settings
+function buildOfferSettings(body, isFoodLicense, price, price1, price5) {
+  const readPrice = (key) => {
+    const raw = String(body[key] ?? "").trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 && value <= 1000000
+      ? value
+      : NaN;
+  };
+
+  const offerPrice = readPrice("offer_price");
+  const offerPrice1 = readPrice("offer_price_1_year");
+  const offerPrice5 = readPrice("offer_price_5_year");
+
+  if ([offerPrice, offerPrice1, offerPrice5].some(Number.isNaN)) {
+    return null;
+  }
+
+  if (isFoodLicense) {
+    if (
+      (offerPrice1 !== null && offerPrice1 >= price1) ||
+      (offerPrice5 !== null && offerPrice5 >= price5)
+    ) return null;
+
+    if (offerPrice !== null) return null;
+    if (body.offer_enabled === "true" &&
+        offerPrice1 === null && offerPrice5 === null) return null;
+  } else {
+    if (offerPrice1 !== null || offerPrice5 !== null) return null;
+    if (offerPrice !== null && offerPrice >= price) return null;
+    if (body.offer_enabled === "true" && offerPrice === null) return null;
+  }
+
+  const parseDate = (key) => {
+    const raw = String(body[key] ?? "").trim();
+    if (!raw) return null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return NaN;
+    const value = new Date(raw + "+05:30");
+    return Number.isNaN(value.getTime()) ? NaN : value.toISOString();
+  };
+
+  const startsAt = parseDate("offer_starts_at");
+  const endsAt = parseDate("offer_ends_at");
+
+  if (Number.isNaN(startsAt) || Number.isNaN(endsAt)) return null;
+  if (startsAt && endsAt && new Date(startsAt) >= new Date(endsAt)) {
+    return null;
+  }
+
+  return {
+    offer_price: isFoodLicense ? null : offerPrice,
+    offer_price_1_year: isFoodLicense ? offerPrice1 : null,
+    offer_price_5_year: isFoodLicense ? offerPrice5 : null,
+    offer_enabled: body.offer_enabled === "true",
+    offer_starts_at: startsAt,
+    offer_ends_at: endsAt
+  };
+}
+
 // Admin: Add New Service
 app.post("/admin/services", async (req, res) => {
   if (!req.session.user || req.session.user.role !== "admin") {
@@ -2468,7 +2549,6 @@ app.post("/admin/services", async (req, res) => {
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
   const isFoodLicense = name.toLowerCase() === "food license";
-
   const price = Number(req.body.price);
   const price1 = Number(req.body.price_1_year);
   const price5 = Number(req.body.price_5_year);
@@ -2479,12 +2559,15 @@ app.post("/admin/services", async (req, res) => {
     if (
       !Number.isFinite(price1) || price1 <= 0 || price1 > 1000000 ||
       !Number.isFinite(price5) || price5 <= 0 || price5 > 1000000
-    ) {
-      return res.redirect("/admin?service=invalid");
-    }
+    ) return res.redirect("/admin?service=invalid");
   } else if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
     return res.redirect("/admin?service=invalid");
   }
+
+  const offerSettings = buildOfferSettings(
+    req.body, isFoodLicense, price, price1, price5
+  );
+  if (!offerSettings) return res.redirect("/admin?service=invalid");
 
   try {
     const serviceData = {
@@ -2493,6 +2576,7 @@ app.post("/admin/services", async (req, res) => {
       price: isFoodLicense ? price1 : price,
       price_1_year: isFoodLicense ? price1 : null,
       price_5_year: isFoodLicense ? price5 : null,
+      ...offerSettings,
       is_active: true
     };
 
@@ -2515,7 +2599,6 @@ app.post("/admin/services/:id/update", async (req, res) => {
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
   const isFoodLicense = name.toLowerCase() === "food license";
-
   const price = Number(req.body.price);
   const price1 = Number(req.body.price_1_year);
   const price5 = Number(req.body.price_5_year);
@@ -2526,12 +2609,15 @@ app.post("/admin/services/:id/update", async (req, res) => {
     if (
       !Number.isFinite(price1) || price1 <= 0 || price1 > 1000000 ||
       !Number.isFinite(price5) || price5 <= 0 || price5 > 1000000
-    ) {
-      return res.redirect("/admin?service=invalid");
-    }
+    ) return res.redirect("/admin?service=invalid");
   } else if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
     return res.redirect("/admin?service=invalid");
   }
+
+  const offerSettings = buildOfferSettings(
+    req.body, isFoodLicense, price, price1, price5
+  );
+  if (!offerSettings) return res.redirect("/admin?service=invalid");
 
   try {
     const serviceData = {
@@ -2539,7 +2625,8 @@ app.post("/admin/services/:id/update", async (req, res) => {
       description,
       price: isFoodLicense ? price1 : price,
       price_1_year: isFoodLicense ? price1 : null,
-      price_5_year: isFoodLicense ? price5 : null
+      price_5_year: isFoodLicense ? price5 : null,
+      ...offerSettings
     };
 
     const { error } = await supabaseAdmin.from("services")
