@@ -236,6 +236,38 @@ app.use(async (req, res, next) => {
       );
     }
 
+    if (/invalid refresh token|already used/i.test(String(error.message || ""))) {
+      const reloadError = await new Promise(resolve => {
+        req.session.reload(err => resolve(err || null));
+      });
+
+      if (reloadError) {
+        console.error("SESSION RELOAD ERROR:", reloadError.message);
+        return res.status(503).send("Session जाँच नहीं हो पाया। कृपया दोबारा कोशिश करें।");
+      }
+
+      if (
+        req.session.user &&
+        req.session.user.refreshToken &&
+        req.session.user.refreshToken !== user.refreshToken
+      ) {
+        return next();
+      }
+
+      return req.session.destroy(destroyError => {
+        if (destroyError) return next(destroyError);
+
+        res.clearCookie("connect.sid", {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production"
+        });
+
+        return res.redirect(loginPath);
+      });
+    }
+
     if (expiryMs > Date.now()) {
       return next();
     }
@@ -1620,7 +1652,9 @@ app.get("/retailer/dashboard", async (req, res) => {
     }
 
     const offerNow = Date.now();
-    const servicesForView = (services || []).map(service => {
+    const servicesForView = (services || [])
+      .filter(service => String(service.name || "").replace(/\s+/g, " ").trim().toLowerCase() !== "manual pan pdf")
+      .map(service => {
       const starts = !service.offer_starts_at ||
         new Date(service.offer_starts_at).getTime() <= offerNow;
       const ends = !service.offer_ends_at ||
