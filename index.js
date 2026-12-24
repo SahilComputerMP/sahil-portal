@@ -426,21 +426,28 @@ app.post("/retailer/login", async (req, res) => {
       });
     }
 
-    req.session.user = {
-      id: data.user.id,
-      email: data.user.email,
-      accessToken: data.session.access_token,
-      refreshToken: data.session.refresh_token,
-      expiresAt: data.session.expires_at,
-      role: "retailer"
-    };
-
-    req.session.save((saveError) => {
-      if (saveError) {
-        console.error("RETAILER SESSION SAVE ERROR:", saveError);
-        return res.status(500).send("Login session save नहीं हो पाया।");
+    req.session.regenerate((regenError) => {
+      if (regenError) {
+        console.error("RETAILER SESSION REGENERATE ERROR:", regenError);
+        return res.status(500).send("नई Login session नहीं बन पाई।");
       }
-      res.redirect("/retailer/dashboard");
+
+      req.session.user = {
+        id: data.user.id,
+        email: data.user.email,
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+        expiresAt: data.session.expires_at,
+        role: "retailer"
+      };
+
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("RETAILER SESSION SAVE ERROR:", saveError);
+          return res.status(500).send("Login session save नहीं हो पाया।");
+        }
+        res.redirect("/retailer/dashboard");
+      });
     });
   } catch (err) {
     console.error("Retailer login error:", err.message);
@@ -1859,21 +1866,28 @@ app.post("/admin/login", async (req, res) => {
       });
     }
 
-    req.session.user = {
-      id: data.user.id,
-      email: data.user.email,
-      accessToken: data.session.access_token,
-      refreshToken: data.session.refresh_token,
-      expiresAt: data.session.expires_at,
-      role: "admin"
-    };
-
-    req.session.save((saveError) => {
-      if (saveError) {
-        console.error("ADMIN SESSION SAVE ERROR:", saveError);
-        return res.status(500).send("Admin login session save नहीं हो पाया।");
+    req.session.regenerate((regenError) => {
+      if (regenError) {
+        console.error("ADMIN SESSION REGENERATE ERROR:", regenError);
+        return res.status(500).send("नई Admin Login session नहीं बन पाई।");
       }
-      res.redirect("/admin");
+
+      req.session.user = {
+        id: data.user.id,
+        email: data.user.email,
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+        expiresAt: data.session.expires_at,
+        role: "admin"
+      };
+
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("ADMIN SESSION SAVE ERROR:", saveError);
+          return res.status(500).send("Admin login session save नहीं हो पाया।");
+        }
+        res.redirect("/admin");
+      });
     });
   } catch (err) {
     res.status(500).render("admin-login", {
