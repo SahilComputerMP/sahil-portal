@@ -468,7 +468,7 @@ app.post("/retailer/forgot-password", async (req, res) => {
   }
 
   try {
-    const redirectTo = `${req.protocol}://${req.get("host")}/retailer/reset-password`;
+    const redirectTo = "https://sahil-portal.onrender.com/retailer/reset-password";
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo
