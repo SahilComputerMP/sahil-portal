@@ -89,11 +89,13 @@ const searchText=[retailer.shop_name,retailer.full_name,retailer.mobile,retailer
 </td>
 <td>
 <% if(tx.status==="pending"){ %>
-<form method="POST" action="/admin/wallet/<%= tx.id %>/process?return=wallet" class="action-form">
+<form method="POST" action="/admin/wallet/<%= tx.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/process?return=wallet" class="action-form">
 <input type="hidden" name="status" value="approved">
 <button class="btn btn-success btn-sm py-0">Approve</button>
 </form>
-<form method="POST" action="/admin/wallet/<%= tx.id %>/process?return=wallet" class="action-form">
+<form method="POST" action="/admin/wallet/<%= tx.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/process?return=wallet" class="action-form">
 <input type="hidden" name="status" value="rejected">
 <button class="btn btn-danger btn-sm py-0">Reject</button>
 </form>

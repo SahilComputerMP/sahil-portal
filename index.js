@@ -122,6 +122,63 @@ function getAccessTokenExpiryMs(user) {
   }
 }
 
+async function requireApprovedAdmin(req, res, next) {
+  if (!req.session?.user || req.session.user.role !== "admin") {
+    return res.redirect("/admin/login");
+  }
+
+  try {
+    const { data: profile, error } = await supabaseAdmin
+      .from("profiles")
+      .select("role,status")
+      .eq("id", req.session.user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("ADMIN AUTH CHECK ERROR:", error.message);
+      return res.status(503).send("Admin सुरक्षा जाँच अभी उपलब्ध नहीं है।");
+    }
+
+    if (!profile || profile.role !== "admin" || profile.status !== "approved") {
+      return res.status(403).send("Approved Admin की अनुमति आवश्यक है।");
+    }
+
+    return next();
+  } catch (err) {
+    console.error("ADMIN AUTH ERROR:", err.message);
+    return res.status(503).send("Admin सुरक्षा जाँच पूरी नहीं हो पाई।");
+  }
+}
+
+
+async function requireApprovedRetailer(req, res, next) {
+  if (!req.session?.user || req.session.user.role !== "retailer") {
+    return res.redirect("/retailer/login");
+  }
+
+  try {
+    const { data: profile, error } = await supabaseAdmin
+      .from("profiles")
+      .select("role,status")
+      .eq("id", req.session.user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("RETAILER AUTH CHECK ERROR:", error.message);
+      return res.status(503).send("Retailer सुरक्षा जाँच अभी उपलब्ध नहीं है।");
+    }
+
+    if (!profile || profile.role !== "retailer" || profile.status !== "approved") {
+      return res.status(403).send("आपका Retailer अकाउंट अभी Approved नहीं है।");
+    }
+
+    return next();
+  } catch (err) {
+    console.error("RETAILER AUTH ERROR:", err.message);
+    return res.status(503).send("Retailer सुरक्षा जाँच पूरी नहीं हो पाई।");
+  }
+}
+
 function saveSessionAsync(req) {
   return new Promise((resolve, reject) => {
     req.session.save((error) => {
@@ -278,6 +335,41 @@ app.use(async (req, res, next) => {
   }
 });
 
+
+function verifyCsrfToken(req, res, next) {
+  const expected = req.session?.csrfToken;
+  const supplied = req.body?._csrf;
+
+  if (typeof expected !== "string" || typeof supplied !== "string") {
+    return res.status(403).send("सुरक्षा जाँच विफल। पेज Refresh करके दोबारा प्रयास करें।");
+  }
+
+  const a = Buffer.from(expected);
+  const b = Buffer.from(supplied);
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(403).send("सुरक्षा Token अमान्य है।");
+  }
+
+  next();
+}
+
+app.use((req, res, next) => {
+  if (!req.session) return next();
+
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString("hex");
+  }
+
+  res.locals.csrfToken = req.session.csrfToken;
+
+  if (req.method !== "POST" || req.is("multipart/form-data")) {
+    return next();
+  }
+
+  verifyCsrfToken(req, res, next);
+});
+
 app.get("/", (req, res) => {
   res.render("index");
 });
@@ -368,7 +460,7 @@ app.post("/retailer/login", async (req, res) => {
 
       const { data: found, error: lookupError } = await supabaseAdmin
         .from("profiles")
-        .select("id,mobile,status")
+        .select("id,mobile,role,status")
         .eq("mobile", mobile)
         .maybeSingle();
 
@@ -378,9 +470,9 @@ app.post("/retailer/login", async (req, res) => {
         });
       }
 
-      if (found.status === "rejected") {
+      if (found.role !== "retailer" || found.status !== "approved") {
         return res.status(403).render("retailer-login", {
-          error: "आपका आवेदन Reject है। Admin से संपर्क करें।"
+          error: "आपका Retailer अकाउंट अभी Approved नहीं है। Admin से संपर्क करें।"
         });
       }
 
@@ -409,20 +501,19 @@ app.post("/retailer/login", async (req, res) => {
 
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
-      .select("id,status")
+      .select("id,role,status")
       .eq("id", data.user.id)
       .maybeSingle();
 
-    console.log("PROFILE CHECK:", profileError, profile);
-    if (profileError || !profile || false) {
+    if (profileError || !profile || profile.role !== "retailer") {
       return res.status(403).render("retailer-login", {
-        error: "यह Retailer अकाउंट नहीं है।"
+        error: "यह Approved Retailer अकाउंट नहीं है।"
       });
     }
 
-    if (profile.status === "rejected") {
+    if (profile.status !== "approved") {
       return res.status(403).render("retailer-login", {
-        error: "आपका आवेदन Reject है। Admin से संपर्क करें।"
+        error: "आपका Retailer अकाउंट अभी Approved नहीं है। Admin से संपर्क करें।"
       });
     }
 
@@ -509,16 +600,14 @@ app.get("/retailer/reset-password", (req, res) => {
 // Retailer Add Money Request with Payment Screenshot
 app.post(
   "/retailer/wallet/request",
+  requireApprovedRetailer,
   (req, res, next) => {
-    if (!req.session.user || req.session.user.role !== "retailer") {
-      return res.redirect("/retailer/login");
-    }
     paymentProofUpload.single("payment_screenshot")(req, res, (err) => {
       if (err) {
         console.error("PAYMENT SCREENSHOT ERROR:", err.message);
         return res.redirect("/retailer/dashboard?wallet=upload-error");
       }
-      next();
+      verifyCsrfToken(req, res, next);
     });
   },
   async (req, res) => {
@@ -582,10 +671,7 @@ app.post(
 
 
 // Admin: View Wallet Payment Screenshot
-app.get("/admin/wallet/:id/payment-proof", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.get("/admin/wallet/:id/payment-proof", requireApprovedAdmin, async (req, res) => {
 
   try {
     const { data: tx, error } = await supabaseAdmin
@@ -616,13 +702,14 @@ app.get("/admin/wallet/:id/payment-proof", async (req, res) => {
 // Retailer Service Order - Service Specific Forms
 app.post(
   "/retailer/services/:id/order",
+  requireApprovedRetailer,
   (req, res, next) => {
     upload.array("documents", 6)(req, res, (err) => {
       if (err) {
         console.error("DOCUMENT UPLOAD ERROR:", err.message);
         return res.redirect("/retailer/dashboard?order=upload-error");
       }
-      next();
+      verifyCsrfToken(req, res, next);
     });
   },
   async (req, res) => {
@@ -1454,16 +1541,19 @@ function createManualPanPdf(data) {
 }
 app.post(
   "/retailer/manual-pan-pdf",
+  requireApprovedRetailer,
   (req, res, next) => {
-    if (!req.session.user || req.session.user.role !== "retailer") {
-      return res.redirect("/retailer/login");
-    }
-    next();
+    manualPanUpload.fields([
+      { name: "photo", maxCount: 1 },
+      { name: "signature", maxCount: 1 }
+    ])(req, res, (err) => {
+      if (err) {
+        console.error("MANUAL PAN UPLOAD ERROR:", err.message);
+        return res.redirect("/retailer/dashboard?manual-pan=upload-error");
+      }
+      verifyCsrfToken(req, res, next);
+    });
   },
-  manualPanUpload.fields([
-    { name: "photo", maxCount: 1 },
-    { name: "signature", maxCount: 1 }
-  ]),
   async (req, res) => {
     const uploadedPaths = [];
 
@@ -1609,7 +1699,7 @@ app.post(
 );
 
 // Retailer Dashboard
-app.get("/retailer/dashboard", async (req, res) => {
+app.get("/retailer/dashboard", requireApprovedRetailer, async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.redirect("/retailer/login");
   }
@@ -1703,7 +1793,7 @@ app.get("/retailer/dashboard", async (req, res) => {
 });
 
 // Retailer Service Orders Page with Tracking History
-app.get("/retailer/service-orders", async (req, res) => {
+app.get("/retailer/service-orders", requireApprovedRetailer, async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.redirect("/retailer/login");
   }
@@ -1745,7 +1835,7 @@ app.get("/retailer/service-orders", async (req, res) => {
 });
 
 // Refresh only the retailer's order list with tracking history
-app.get("/retailer/service-orders/refresh", async (req, res) => {
+app.get("/retailer/service-orders/refresh", requireApprovedRetailer, async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.status(401).send("कृपया दोबारा Login करें।");
   }
@@ -1787,7 +1877,7 @@ app.get("/retailer/service-orders/refresh", async (req, res) => {
 });
 
 // Retailer Cancel Pending Service Order
-app.post("/retailer/service-orders/:id/cancel", async (req, res) => {
+app.post("/retailer/service-orders/:id/cancel", requireApprovedRetailer, async (req, res) => {
   if (!req.session.user || req.session.user.role !== "retailer") {
     return res.redirect("/retailer/login");
   }
@@ -1962,17 +2052,38 @@ app.post("/admin/aadhaar-pan/:orderId/reveal", async (req, res) => {
 
 // Secure Service Order Document Access
 app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
-  if (!req.session.user ||
-      !["admin", "retailer"].includes(req.session.user.role)) {
-    return res.redirect("/retailer/login");
+  if (
+    !req.session?.user ||
+    !["admin", "retailer"].includes(req.session.user.role)
+  ) {
+    return res.status(401).send("कृपया दोबारा Login करें।");
   }
 
   try {
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("role,status")
+      .eq("id", req.session.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error("DOCUMENT ACCESS AUTH ERROR:", profileError.message);
+      return res.status(503).send("Account सुरक्षा जाँच उपलब्ध नहीं है।");
+    }
+
+    if (
+      !profile ||
+      profile.role !== req.session.user.role ||
+      profile.status !== "approved"
+    ) {
+      return res.status(403).send("Approved Account आवश्यक है।");
+    }
+
     const { data: order, error } = await supabaseAdmin
       .from("service_orders")
       .select("retailer_id,document_paths")
       .eq("id", req.params.orderId)
-      .single();
+      .maybeSingle();
 
     if (error || !order) {
       return res.status(404).send("Order नहीं मिला।");
@@ -1996,7 +2107,7 @@ app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
 
     const document = documents[index];
 
-    if (!document || typeof document.path !== "string") {
+    if (!document || typeof document.path !== "string" || !document.path.trim()) {
       return res.status(404).send("दस्तावेज़ का रिकॉर्ड गलत है।");
     }
 
@@ -2004,9 +2115,15 @@ app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
       .from("service-documents")
       .createSignedUrl(document.path, 60);
 
-    if (signedError || !data) {
+    if (signedError || !data?.signedUrl) {
       throw signedError || new Error("Signed URL नहीं बन पाया।");
     }
+
+    res.set({
+      "Cache-Control": "no-store, no-cache, must-revalidate, private",
+      "Pragma": "no-cache",
+      "Expires": "0"
+    });
 
     return res.redirect(data.signedUrl);
   } catch (err) {
@@ -2017,9 +2134,19 @@ app.get("/service-orders/:orderId/documents/:index", async (req, res) => {
 
 
 // Admin: Save Multiple Service Order Results
-app.post("/admin/service-orders/:id/result", upload.array("result_files", 6), async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") return res.redirect("/admin/login");
-
+app.post(
+  "/admin/service-orders/:id/result",
+  requireApprovedAdmin,
+  (req, res, next) => {
+    upload.array("result_files", 6)(req, res, (err) => {
+      if (err) {
+        console.error("ADMIN RESULT UPLOAD ERROR:", err.message);
+        return res.redirect("/admin/service-orders?upload=error");
+      }
+      verifyCsrfToken(req, res, next);
+    });
+  },
+  async (req, res) => {
   const uploadedPaths = [];
 
   try {
@@ -2232,11 +2359,7 @@ app.get("/service-orders/:orderId/result", async (req, res) => {
 });
 
 // Admin Dashboard
-app.get("/admin", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
-
+app.get("/admin", requireApprovedAdmin, async (req, res) => {
   try {
     const userClient = getUserClient(req);
 
@@ -2355,11 +2478,7 @@ app.get("/admin", async (req, res) => {
 });
 
 // Separate Admin Retailer Service Orders Page
-app.get("/admin/service-orders", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
-
+app.get("/admin/service-orders", requireApprovedAdmin, async (req, res) => {
   try {
     const { data: serviceOrders, error } = await supabaseAdmin
       .from("service_orders")
@@ -2403,11 +2522,7 @@ app.get("/admin/service-orders", async (req, res) => {
 });
 
 // Separate Retailer Management Page
-app.get("/admin/retailers", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
-
+app.get("/admin/retailers", requireApprovedAdmin, async (req, res) => {
   try {
     const userClient = getUserClient(req);
 
@@ -2431,11 +2546,7 @@ app.get("/admin/retailers", async (req, res) => {
 
 
 // Separate Wallet Management Page
-app.get("/admin/wallet-requests", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
-
+app.get("/admin/wallet-requests", requireApprovedAdmin, async (req, res) => {
   try {
     const { data: walletRequests, error: walletError } = await supabaseAdmin
       .from("wallet_transactions")
@@ -2478,11 +2589,7 @@ app.get("/admin/wallet-requests", async (req, res) => {
 });
 
 // Approve / Reject Retailer
-app.post("/admin/retailers/:id/status", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
-
+app.post("/admin/retailers/:id/status", requireApprovedAdmin, async (req, res) => {
   const { status } = req.body;
 
   if (!["approved", "rejected"].includes(status)) {
@@ -2492,28 +2599,33 @@ app.post("/admin/retailers/:id/status", async (req, res) => {
   try {
     const userClient = getUserClient(req);
 
-    const { error } = await userClient
+    const { data: updatedRetailer, error } = await userClient
       .from("profiles")
       .update({ status })
       .eq("id", req.params.id)
-      .eq("role", "retailer");
+      .eq("role", "retailer")
+      .select("id")
+      .maybeSingle();
 
     if (error) throw error;
+
+    if (!updatedRetailer) {
+      return res.status(404).send("Retailer रिकॉर्ड नहीं मिला।");
+    }
 
     if (req.query.return === "retailers") {
       return res.redirect("/admin/retailers?updated=" + status);
     }
+
     return res.redirect("/admin?updated=" + status);
   } catch (err) {
-    res.status(500).send("Status अपडेट नहीं हुआ।");
+    console.error("RETAILER STATUS UPDATE ERROR:", err.message);
+    return res.status(500).send("Status अपडेट नहीं हुआ।");
   }
 });
 
 // Admin Wallet Request Approval / Rejection
-app.post("/admin/wallet/:id/process", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.post("/admin/wallet/:id/process", requireApprovedAdmin, async (req, res) => {
 
   const { status } = req.body;
 
@@ -2605,10 +2717,7 @@ function buildOfferSettings(body, isFoodLicense, price, price1, price5) {
 }
 
 // Admin: Add New Service
-app.post("/admin/services", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.post("/admin/services", requireApprovedAdmin, async (req, res) => {
 
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
@@ -2655,10 +2764,7 @@ app.post("/admin/services", async (req, res) => {
 });
 
 // Admin: Update Service
-app.post("/admin/services/:id/update", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.post("/admin/services/:id/update", requireApprovedAdmin, async (req, res) => {
 
   const name = String(req.body.name || "").trim();
   const description = String(req.body.description || "").trim();
@@ -2706,10 +2812,7 @@ app.post("/admin/services/:id/update", async (req, res) => {
 });
 
 // Admin: Activate / Deactivate Service
-app.post("/admin/services/:id/toggle", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.post("/admin/services/:id/toggle", requireApprovedAdmin, async (req, res) => {
 
   const is_active = req.body.is_active === "true";
 
@@ -2727,10 +2830,7 @@ app.post("/admin/services/:id/toggle", async (req, res) => {
 });
 
 // Admin: Process, Complete or Reject Service Order
-app.post("/admin/service-orders/:id/status", async (req, res) => {
-  if (!req.session.user || req.session.user.role !== "admin") {
-    return res.redirect("/admin/login");
-  }
+app.post("/admin/service-orders/:id/status", requireApprovedAdmin, async (req, res) => {
 
   const status = String(req.body.status || "");
   const admin_note = String(req.body.admin_note || "").trim();

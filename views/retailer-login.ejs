@@ -16,6 +16,7 @@
           <div class="alert alert-danger"><%= error %></div>
         <% } %>
         <form method="POST" action="/retailer/login">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <div class="mb-3">
             <label class="form-label">मोबाइल नंबर या Email ID</label>
             <input class="form-control" type="text" name="login" placeholder="मोबाइल नंबर या Email लिखें" required>

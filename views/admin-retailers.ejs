@@ -109,13 +109,15 @@
 
             <div class="mt-3 d-flex gap-2 flex-wrap">
               <% if (r.status !== "approved") { %>
-                <form method="POST" action="/admin/retailers/<%= r.id %>/status?return=retailers">
+                <form method="POST" action="/admin/retailers/<%= r.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/status?return=retailers">
                   <input type="hidden" name="status" value="approved">
                   <button class="btn btn-success btn-sm px-3">✓ Approve</button>
                 </form>
               <% } %>
               <% if (r.status !== "rejected") { %>
-                <form method="POST" action="/admin/retailers/<%= r.id %>/status?return=retailers">
+                <form method="POST" action="/admin/retailers/<%= r.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/status?return=retailers">
                   <input type="hidden" name="status" value="rejected">
                   <button class="btn btn-outline-danger btn-sm px-3">✕ Reject</button>
                 </form>

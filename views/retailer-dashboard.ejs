@@ -90,6 +90,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
     <div class="container">
       <span class="navbar-brand">SAHIL COMPUTER</span>
       <form method="POST" action="/retailer/logout">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-light btn-sm">Logout</button>
       </form>
     </div>
@@ -224,7 +225,8 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                 </button>
                 <div class="collapse mt-3 text-start" id="serviceForm-<%= service.id %>">
                 <form method="POST"
-                  action="/retailer/services/<%= service.id %>/order"
+                  action="/retailer/services/<%= service.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/order"
                   enctype="multipart/form-data"
                   onsubmit="return confirm('क्या आप यह Service Order जमा करना चाहते हैं? रकम Wallet से कटेगी।');">
 
@@ -1119,6 +1121,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
             <div class="collapse mt-3 text-start" id="serviceForm-manual-pan-pdf">
               <form method="POST" action="/retailer/manual-pan-pdf"
                 enctype="multipart/form-data" id="manualPanPdfForm">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                 <div class="alert alert-info small">
                   शुल्क ₹35 प्रति आवेदन। PDF पर NON-OFFICIAL PAN INFORMATION SHEET लिखा रहेगा।
@@ -1221,6 +1224,7 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
         <h5>Add Money Request</h5>
         <p class="text-muted">पहले Paytm QR Code स्कैन करके भुगतान करें, फिर नीचे भुगतान की गई रकम भरकर Request भेजें।</p>
         <form method="POST" action="/retailer/wallet/request" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <div class="mb-3">
             <label class="form-label">भुगतान की गई रकम (₹)</label>
             <input type="number" name="amount" class="form-control" min="1" max="100000" step="0.01" required>

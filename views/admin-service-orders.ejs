@@ -176,6 +176,7 @@ data-search="<%= searchText.replace(/"/g, '&quot;') %>">
 <% if(order.service_name === "Aadhaar to PAN Find") { %>
 <p class="mb-2"><b>ग्राहक की सहमति:</b> Yes</p>
 <div class="aadhaar-pan-control">
+  <input type="hidden" class="aadhaar-csrf-token" value="<%= csrfToken %>">
   <button type="button"
     class="btn btn-warning btn-sm aadhaar-pan-reveal"
     data-order-id="<%= order.id %>">
@@ -255,7 +256,8 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <% } %>
 
 <% if(order.status !== "cancelled") { %>
-<form method="POST" action="/admin/service-orders/<%= order.id %>/result" enctype="multipart/form-data" class="border rounded p-3 mt-3">
+<form method="POST" action="/admin/service-orders/<%= order.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/result" enctype="multipart/form-data" class="border rounded p-3 mt-3">
 <label class="form-label fw-semibold">Result Message / Error</label>
 <textarea name="result_text" class="form-control mb-2" rows="3" placeholder="काम का Result या Error लिखें"><%= order.service_result_text || "" %></textarea>
 <label class="form-label fw-semibold">PDF / Screenshot / Photo</label>
@@ -270,7 +272,8 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <% } %>
 
 <% if(order.status === "pending" || order.status === "processing") { %>
-<form method="POST" action="/admin/service-orders/<%= order.id %>/status" class="border rounded p-3 mt-3">
+<form method="POST" action="/admin/service-orders/<%= order.id %>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">/status" class="border rounded p-3 mt-3">
 <label class="form-label fw-semibold">Admin Note</label>
 <textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"><%= order.admin_note || "" %></textarea>
 <% if(order.status === "pending") { %>
@@ -336,7 +339,13 @@ document.addEventListener("click", async function(event) {
       "/admin/aadhaar-pan/" + encodeURIComponent(button.dataset.orderId) + "/reveal",
       {
         method: "POST",
-        headers: { "Accept": "application/json" },
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          _csrf: container.querySelector(".aadhaar-csrf-token").value
+        }),
         cache: "no-store"
       }
     );
