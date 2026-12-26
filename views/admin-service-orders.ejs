@@ -256,8 +256,8 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <% } %>
 
 <% if(order.status !== "cancelled") { %>
-<form method="POST" action="/admin/service-orders/<%= order.id %>
-<input type="hidden" name="_csrf" value="<%= csrfToken %>">/result" enctype="multipart/form-data" class="border rounded p-3 mt-3">
+<form method="POST" action="/admin/service-orders/<%= order.id %>/result" enctype="multipart/form-data" class="border rounded p-3 mt-3">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <label class="form-label fw-semibold">Result Message / Error</label>
 <textarea name="result_text" class="form-control mb-2" rows="3" placeholder="काम का Result या Error लिखें"><%= order.service_result_text || "" %></textarea>
 <label class="form-label fw-semibold">PDF / Screenshot / Photo</label>
@@ -272,8 +272,8 @@ const getLine=(label)=>{const x=lines.find(v=>v.startsWith(label));return x?x.sl
 <% } %>
 
 <% if(order.status === "pending" || order.status === "processing") { %>
-<form method="POST" action="/admin/service-orders/<%= order.id %>
-<input type="hidden" name="_csrf" value="<%= csrfToken %>">/status" class="border rounded p-3 mt-3">
+<form method="POST" action="/admin/service-orders/<%= order.id %>/status" class="border rounded p-3 mt-3">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <label class="form-label fw-semibold">Admin Note</label>
 <textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="काम की जानकारी (वैकल्पिक)"><%= order.admin_note || "" %></textarea>
 <% if(order.status === "pending") { %>
