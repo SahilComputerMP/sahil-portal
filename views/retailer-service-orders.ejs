@@ -51,6 +51,35 @@
       </div>
     </div>
 
+    <div class="card mb-3">
+      <div class="card-body">
+        <label for="orderSearch" class="form-label fw-semibold">ऑर्डर खोजें</label>
+        <input type="search" id="orderSearch" class="form-control mb-3"
+               placeholder="Tracking ID, Service Name या Order ID">
+
+        <label class="form-label fw-semibold">Quick Status Filter</label>
+        <div id="quickStatusFilters" class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-primary btn-sm" data-status-filter="all">All</button>
+          <button type="button" class="btn btn-outline-warning btn-sm" data-status-filter="pending">Pending</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" data-status-filter="processing">Processing</button>
+          <button type="button" class="btn btn-outline-success btn-sm" data-status-filter="completed">Completed</button>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-status-filter="rejected">Rejected</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-status-filter="cancelled">Cancelled</button>
+        </div>
+
+        <label for="orderStatusFilter" class="form-label fw-semibold">Status Filter</label>
+        <select id="orderStatusFilter" class="form-select">
+          <option value="all">सभी Orders</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="completed">Completed</option>
+          <option value="rejected">Rejected</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <div id="orderFilterCount" class="small text-muted mt-2"></div>
+      </div>
+    </div>
+
     <div id="serviceOrdersList">
       <%- include("partials/retailer-service-orders-list", { orders: orders }) %>
     </div>
@@ -62,6 +91,86 @@
       const list = document.getElementById("serviceOrdersList");
       const errorBox = document.getElementById("ordersError");
       const updated = document.getElementById("ordersUpdated");
+      const searchInput = document.getElementById("orderSearch");
+      const statusFilter = document.getElementById("orderStatusFilter");
+      const filterCount = document.getElementById("orderFilterCount");
+
+      function applyOrderFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const status = statusFilter.value;
+        const cards = list.querySelectorAll(".order-card");
+        let visible = 0;
+
+        cards.forEach(function (card) {
+          const searchable = (card.dataset.orderSearch || "").toLowerCase();
+          const cardStatus = card.dataset.orderStatus || "";
+          const matchesSearch = !query || searchable.includes(query);
+          const matchesStatus = status === "all" || cardStatus === status;
+          const show = matchesSearch && matchesStatus;
+
+          card.hidden = !show;
+          if (show) visible++;
+        });
+
+        filterCount.textContent = "कुल Orders: " + cards.length +
+          " | दिखाई दे रहे हैं: " + visible;
+      }
+
+      searchInput.addEventListener("input", applyOrderFilters);
+      statusFilter.addEventListener("change", function () {
+        updateQuickStatusButtons();
+        applyOrderFilters();
+      });
+
+      function updateQuickStatusButtons() {
+        document.querySelectorAll("[data-status-filter]").forEach(function (btn) {
+          const active = btn.dataset.statusFilter === statusFilter.value;
+          btn.classList.toggle("btn-primary", active);
+          btn.classList.toggle("btn-outline-warning", !active && btn.dataset.statusFilter === "pending");
+          btn.classList.toggle("btn-outline-primary", !active && btn.dataset.statusFilter === "processing");
+          btn.classList.toggle("btn-outline-success", !active && btn.dataset.statusFilter === "completed");
+          btn.classList.toggle("btn-outline-danger", !active && btn.dataset.statusFilter === "rejected");
+          btn.classList.toggle("btn-outline-secondary", !active && btn.dataset.statusFilter === "cancelled");
+          if (!active && btn.dataset.statusFilter === "all") {
+            btn.classList.add("btn-outline-primary");
+          } else if (active) {
+            btn.classList.remove("btn-outline-warning", "btn-outline-success", "btn-outline-danger", "btn-outline-secondary", "btn-outline-primary");
+          }
+        });
+      }
+
+      document.getElementById("quickStatusFilters").addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-status-filter]");
+        if (!btn) return;
+        statusFilter.value = btn.dataset.statusFilter;
+        updateQuickStatusButtons();
+        applyOrderFilters();
+      });
+
+      updateQuickStatusButtons();
+      applyOrderFilters();
+
+      list.addEventListener("click", async function (event) {
+        const copyButton = event.target.closest(".copy-tracking-id, .copy-result-text");
+        if (!copyButton) return;
+
+        const copyText = copyButton.dataset.copyText;
+        if (!copyText) return;
+
+        const isResult = copyButton.classList.contains("copy-result-text");
+
+        try {
+          await navigator.clipboard.writeText(copyText);
+          copyButton.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+          setTimeout(function () {
+            copyButton.innerHTML = isResult
+              ? '<i class="bi bi-copy"></i> Copy Result'
+              : '<i class="bi bi-copy"></i> Copy';
+          }, 1800);
+        } catch (error) {
+          copyButton.textContent = "Copy Failed";
+        }
+      });
 
       button.addEventListener("click", async function () {
         button.disabled = true;
@@ -78,6 +187,7 @@
 
           const html = await response.text();
           list.innerHTML = html;
+          applyOrderFilters();
           updated.textContent = "Updated: " + new Date().toLocaleTimeString("en-IN");
         } catch (error) {
           errorBox.textContent = "ऑर्डर अपडेट नहीं हो पाए। कृपया दोबारा कोशिश करें।";
