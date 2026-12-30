@@ -702,12 +702,21 @@ app.get("/admin/wallet/:id/payment-proof", requireApprovedAdmin, async (req, res
 // Retailer Service Order - Service Specific Forms
 app.post(
   "/retailer/services/:id/order",
+  (req, res, next) => {
+    if (["d2f3a34f-5312-43be-a90b-dff2b0534b19", "1cdf709b-7c56-402d-9be5-46e85375a079"].includes(req.params.id)) {
+      console.log("PAN ORDER TRACE: request received");
+    }
+    next();
+  },
   requireApprovedRetailer,
   (req, res, next) => {
     upload.array("documents", 6)(req, res, (err) => {
       if (err) {
         console.error("DOCUMENT UPLOAD ERROR:", err.message);
         return res.redirect("/retailer/dashboard?order=upload-error");
+      }
+      if (["d2f3a34f-5312-43be-a90b-dff2b0534b19", "1cdf709b-7c56-402d-9be5-46e85375a079"].includes(req.params.id)) {
+        console.log("PAN ORDER TRACE: upload completed; files=" + (req.files?.length || 0));
       }
       verifyCsrfToken(req, res, next);
     });
@@ -1393,6 +1402,8 @@ app.post(
           p_documents: documents
         });
         orderError = error;
+        console.log("PAN ORDER TRACE: RPC " + (error ? "failed" : "succeeded") +
+          (error?.code ? "; code=" + error.code : ""));
       } else {
         const { error } = await userClient.rpc("place_service_order", {
           p_service_id: req.params.id,
