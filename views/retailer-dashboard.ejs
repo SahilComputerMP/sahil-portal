@@ -225,10 +225,11 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                 </button>
                 <div class="collapse mt-3 text-start" id="serviceForm-<%= service.id %>">
                 <form method="POST"
-                  action="/retailer/services/<%= service.id %>
-<input type="hidden" name="_csrf" value="<%= csrfToken %>">/order"
+                  action="/retailer/services/<%= service.id %>/order"
                   enctype="multipart/form-data"
                   onsubmit="return confirm('क्या आप यह Service Order जमा करना चाहते हैं? रकम Wallet से कटेगी।');">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
 
                   <% if (service.name.toLowerCase() === "food license") { %>
                     <h6 class="text-primary mb-3">Food License आवेदन</h6>
@@ -1058,6 +1059,98 @@ body{background:#f1f5fb!important;color:#172b4d;font-family:Arial,sans-serif}
                     <button type="submit" class="btn btn-primary w-100">
                       Learning Licence Exam Order करें – ₹<%= Number(service.price).toFixed(2) %>
                     </button>
+                  <% } else if (["Minor PAN Application", "Major PAN Application"].includes(service.name)) { %>
+
+                    <div class="alert alert-info">
+                      <b><%= service.name %></b><br>
+                      सभी जानकारी सही भरें और पाँचों दस्तावेज़ अपलोड करें।
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">ग्राहक का पूरा नाम *</label>
+                      <input type="text" name="customer_name" class="form-control" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">पिता का नाम *</label>
+                      <input type="text" name="father_name" class="form-control" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">माता का नाम *</label>
+                      <input type="text" name="mother_name" class="form-control" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">जन्मतिथि *</label>
+                      <input type="date" name="dob" class="form-control" required>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">Gender *</label>
+                      <select name="gender" class="form-select" required>
+                        <option value="">चुनें</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label">मोबाइल नंबर *</label>
+                      <input type="tel" name="customer_mobile" class="form-control"
+                        pattern="[0-9]{10}" maxlength="10" inputmode="numeric" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Aadhaar Number *</label>
+                      <input type="password" name="aadhaar_number" class="form-control"
+                        pattern="[0-9]{12}" maxlength="12" inputmode="numeric"
+                        autocomplete="off" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Aadhaar Front *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Aadhaar Back *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Date of Birth Proof *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Passport Size Photo *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label">Signature *</label>
+                      <input type="file" name="documents" class="form-control"
+                        accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                    </div>
+
+                    <div class="form-check mb-3">
+                      <input type="checkbox" name="customer_consent"
+                        value="yes" class="form-check-input" required>
+                      <label class="form-check-label">
+                        ग्राहक ने जानकारी और दस्तावेज़ों की सत्यता तथा आवेदन प्रक्रिया के लिए सहमति दी है। *
+                      </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                      PAN Application जमा करें – ₹<%= Number(service.price).toFixed(2) %>
+                    </button>
+
                   <% } else { %>
 
                     <div class="mb-2">

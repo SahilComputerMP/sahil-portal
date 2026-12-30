@@ -763,8 +763,69 @@ app.post(
       let customerName = (req.body.customer_name || "").trim();
       let customerMobile = (req.body.customer_mobile || "").trim();
       let customerDetails = (req.body.customer_details || "").trim();
+      let panApplication = null;
 
-      if (service.name === "Learning Licence Exam") {
+      if (["Minor PAN Application", "Major PAN Application"].includes(service.name)) {
+        const fatherName = String(req.body.father_name || "").trim();
+        const motherName = String(req.body.mother_name || "").trim();
+        const dob = String(req.body.dob || "").trim();
+        const gender = String(req.body.gender || "").trim();
+        const aadhaar = String(req.body.aadhaar_number || "").trim();
+
+        const dobMatch = dob.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        let validDob = false;
+        let age = -1;
+
+        if (dobMatch) {
+          const year = Number(dobMatch[1]);
+          const month = Number(dobMatch[2]);
+          const day = Number(dobMatch[3]);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          validDob =
+            date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day &&
+            date <= new Date();
+
+          if (validDob) {
+            const today = new Date();
+            age = today.getUTCFullYear() - year;
+            if (
+              today.getUTCMonth() < month - 1 ||
+              (today.getUTCMonth() === month - 1 && today.getUTCDate() < day)
+            ) age--;
+          }
+        }
+
+        const isMinor = service.name === "Minor PAN Application";
+
+        if (
+          !customerName || customerName.length > 100 ||
+          !fatherName || fatherName.length > 100 ||
+          !motherName || motherName.length > 100 ||
+          !/^[0-9]{10}$/.test(customerMobile) ||
+          !validDob ||
+          (isMinor ? age >= 18 : age < 18) ||
+          !["Male", "Female", "Other"].includes(gender) ||
+          !/^[0-9]{12}$/.test(aadhaar) ||
+          req.body.customer_consent !== "yes" ||
+          files.length !== 5 ||
+          files.some(file =>
+            !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.mimetype)
+          )
+        ) {
+          return res.redirect("/retailer/dashboard?order=details-error");
+        }
+
+        panApplication = {
+          fatherName,
+          motherName,
+          dob,
+          gender,
+          aadhaar
+        };
+        customerDetails = "";
+      } else if (service.name === "Learning Licence Exam") {
         const applicationNumber = (req.body.application_number || "").trim();
         const dob = (req.body.date_of_birth || "").trim();
         const learningState = (req.body.learning_state || "").trim();
@@ -1264,6 +1325,13 @@ app.post(
         "Passport Size Photo",
         "Signature"
       ];
+      const panApplicationDocumentLabels = [
+        "Aadhaar Front",
+        "Aadhaar Back",
+        "Date of Birth Proof",
+        "Passport Size Photo",
+        "Signature"
+      ];
 
       for (const [fileIndex, file] of files.entries()) {
         const extension = {
@@ -1301,23 +1369,43 @@ app.post(
             ? `${fileIndex === 0 ? "Husband KYC" : "Wife KYC"} - ${file.originalname}`
             : service.name.includes("PAN Card New Apply Without OTP")
               ? `${panDocumentLabels[fileIndex] || "PAN Document"} - ${file.originalname}`
-              : file.originalname,
+              : ["Minor PAN Application", "Major PAN Application"].includes(service.name)
+                ? panApplicationDocumentLabels[fileIndex] || "PAN Document"
+                : file.originalname,
           type: file.mimetype
         });
       }
 
       const userClient = getUserClient(req);
+      let orderError = null;
 
-      const { error } = await userClient.rpc("place_service_order", {
-        p_service_id: req.params.id,
-        p_customer_name: customerName || null,
-        p_customer_mobile: customerMobile || null,
-        p_customer_details: customerDetails,
-        p_documents: documents
-      });
+      if (panApplication) {
+        const { error } = await userClient.rpc("place_pan_application_order", {
+          p_service_id: service.id,
+          p_customer_name: customerName,
+          p_customer_mobile: customerMobile,
+          p_father_name: panApplication.fatherName,
+          p_mother_name: panApplication.motherName,
+          p_dob: panApplication.dob,
+          p_gender: panApplication.gender,
+          p_aadhaar: panApplication.aadhaar,
+          p_consent: true,
+          p_documents: documents
+        });
+        orderError = error;
+      } else {
+        const { error } = await userClient.rpc("place_service_order", {
+          p_service_id: req.params.id,
+          p_customer_name: customerName || null,
+          p_customer_mobile: customerMobile || null,
+          p_customer_details: customerDetails,
+          p_documents: documents
+        });
+        orderError = error;
+      }
 
-      if (error) {
-        console.error("SERVICE ORDER ERROR:", error);
+      if (orderError) {
+        console.error("SERVICE ORDER ERROR:", orderError.message);
         if (uploadedPaths.length) {
           await supabaseAdmin.storage.from("service-documents").remove(uploadedPaths);
         }
@@ -2046,6 +2134,71 @@ app.post("/admin/aadhaar-pan/:orderId/reveal", async (req, res) => {
     return res.json({ aadhaar });
   } catch (err) {
     console.error("AADHAAR PAN ADMIN ERROR:", err.message);
+    return res.status(500).json({ error: "Request पूरी नहीं हो पाई" });
+  }
+});
+
+// Admin-only Minor / Major PAN Application Aadhaar Reveal
+app.post("/admin/pan-application/:orderId/reveal", async (req, res) => {
+  res.set({
+    "Cache-Control": "no-store, no-cache, must-revalidate, private",
+    "Pragma": "no-cache",
+    "Expires": "0"
+  });
+
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.status(403).json({ error: "Admin login required" });
+  }
+
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.orderId)) {
+    return res.status(400).json({ error: "Invalid order ID" });
+  }
+
+  try {
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("role,status")
+      .eq("id", req.session.user.id)
+      .single();
+
+    if (
+      profileError ||
+      !profile ||
+      profile.role !== "admin" ||
+      profile.status !== "approved"
+    ) {
+      return res.status(403).json({ error: "Approved Admin required" });
+    }
+
+    const { data: order, error: orderError } = await supabaseAdmin
+      .from("service_orders")
+      .select("id,service_name,status")
+      .eq("id", req.params.orderId)
+      .maybeSingle();
+
+    if (
+      orderError ||
+      !order ||
+      !["Minor PAN Application", "Major PAN Application"].includes(order.service_name) ||
+      order.status === "rejected"
+    ) {
+      return res.status(404).json({ error: "PAN application unavailable" });
+    }
+
+    const userClient = getUserClient(req);
+    const { data: aadhaar, error: revealError } = await userClient
+      .rpc("admin_reveal_pan_application_aadhaar", {
+        p_order_id: req.params.orderId
+      });
+
+    if (revealError || typeof aadhaar !== "string" || !/^[0-9]{12}$/.test(aadhaar)) {
+      console.error("PAN APPLICATION REVEAL ERROR:", revealError?.message || "Invalid result");
+      return res.status(500).json({ error: "Aadhaar reveal नहीं हो पाया" });
+    }
+
+    return res.json({ aadhaar });
+  } catch (err) {
+    console.error("PAN APPLICATION ADMIN ERROR:", err.message);
     return res.status(500).json({ error: "Request पूरी नहीं हो पाई" });
   }
 });
