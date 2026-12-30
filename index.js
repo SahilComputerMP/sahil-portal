@@ -808,6 +808,23 @@ app.post(
 
         const isMinor = service.name === "Minor PAN Application";
 
+        const panValidationFailures = {
+          customerName: !customerName || customerName.length > 100,
+          fatherName: !fatherName || fatherName.length > 100,
+          motherName: !motherName || motherName.length > 100,
+          mobile: !/^[0-9]{10}$/.test(customerMobile),
+          dob: !validDob,
+          age: isMinor ? age >= 18 : age < 18,
+          gender: !["Male", "Female", "Other"].includes(gender),
+          aadhaar: !/^[0-9]{12}$/.test(aadhaar),
+          consent: req.body.customer_consent !== "yes",
+          fileCount: files.length !== 5,
+          fileType: files.some(file =>
+            !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.mimetype)
+          )
+        };
+        console.log("PAN VALIDATION CHECK:", JSON.stringify(panValidationFailures));
+
         if (
           !customerName || customerName.length > 100 ||
           !fatherName || fatherName.length > 100 ||
